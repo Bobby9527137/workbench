@@ -165,6 +165,9 @@ jobs:
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Ensure public GitCode repository
+        if: steps.config.outputs.skip != 'true'
+        run: node scripts/release/ensure-gitcode-repo.mjs
       - name: Mirror source tag and main branch to GitCode
         if: steps.config.outputs.skip != 'true'
         run: |

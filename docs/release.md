@@ -47,7 +47,7 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
    - 用 `ditto` 打 `.app.zip`；用 `hdiutil` 生成含 `Applications` 快捷方式的 DMG；
    - 生成对应校验文件并上传 artifact。
 3. **publish-github**：合并校验文件 → `softprops/action-gh-release@v2` 创建 GitHub Release 并上传全部产物 → 上传合并 artifact。
-4. **mirror-gitcode**：若配置了 GitCode 凭据，则把源码分支 / 标签镜像到 GitCode，并调用 `scripts/release/publish-gitcode.mjs` 创建 / 补齐 GitCode Release 与附件；未配置时明确打印跳过原因，不影响 GitHub Release。
+4. **mirror-gitcode**：若配置了 GitCode 凭据，则先检查 / 创建公开仓库，再把源码分支 / 标签镜像到 GitCode，并调用 `scripts/release/publish-gitcode.mjs` 创建 / 补齐 GitCode Release 与附件；未配置时明确打印跳过原因，不影响 GitHub Release。
 
 ### 4.1 GitHub 配置
 
@@ -60,9 +60,18 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
 
 ### 4.2 GitCode 说明与手动兜底
 
-- GitCode 的 Release API 端点可能随平台版本变化；发布脚本把 Release 创建 / 附件上传路径集中在 `scripts/release/publish-gitcode.mjs`。若你的 GitCode 实例端点不同，可修改脚本中的路径或通过 `GITCODE_API_BASE` 指向兼容网关。
-- 即使自动镜像未成功，也可在 GitCode 仓库页面手动创建同名 Release，并上传 GitHub Release 的安装包与 `SHA256SUMS.txt`。
-- 源代码双托管：`mirror-gitcode` 会把当前提交与标签推送到 GitCode 的 `main` 分支与同名标签；如果 GitCode 仓库默认分支不同，请调整工作流中的 `HEAD:refs/heads/main`。
+- API 依据 [GitCode OpenAPI v5 文档](https://docs.gitcode.com/docs/apis/) 实现：
+  - 建库：`POST /api/v5/orgs/:owner/repos`（`public: 1`；`GITCODE_REPO` 的 owner 为个人命名空间 path 或组织 path）；
+  - 创建 Release：`POST /api/v5/repos/:owner/:repo/releases`；
+  - 上传附件：`GET /api/v5/repos/:owner/:repo/releases/:tag/upload_url?file_name=...` 取得地址和 headers，再 `PUT` 文件本体（脚本已按此实现，不再使用 multipart 上传）。
+- 当前 v0.1.0 发布的 `mirror-gitcode` 因未配置 `GITCODE_TOKEN` / `GITCODE_REPO` 被跳过，GitCode 仓库与 Release 尚未创建。
+- 启用步骤：在 GitHub 仓库 Variables 设置 `GITCODE_REPO=<owner>/<repo>`（可选 `GITCODE_API_BASE`、`GITCODE_REPO_URL`、`GITCODE_DEFAULT_BRANCH`），在 Secrets 设置 `GITCODE_TOKEN`。由于 v0.1.0 标签对应的发布运行已结束，建议在配置后推送新的版本标签（如 `v0.1.1`）触发完整流程；也可在本地运行：
+  ```bash
+  GITCODE_TOKEN=... GITCODE_REPO=<owner>/workbench node scripts/release/ensure-gitcode-repo.mjs
+  GITCODE_TOKEN=... GITCODE_REPO=<owner>/workbench node scripts/release/publish-gitcode.mjs
+  ```
+  （上传前先把发布附件放在 `release/`；仓库源码镜像可通过 `git push` 完成。）
+- 若所用 GitCode 企业实例的接口路径或命名空间规则不同，脚本的错误信息会包含服务端响应；可在 GitCode 页面手动创建同名公开仓库与 Release 并上传 GitHub Release 的附件作为兜底。
 
 ## 5. 更新源配置
 

@@ -2,25 +2,31 @@
 /**
  * 把 release/ 目录中的安装包镜像发布到 GitCode Releases。
  * 需要环境变量：
- *   GITCODE_TOKEN   具有仓库写权限的访问令牌
+ *   GITCODE_TOKEN   个人访问令牌（通过 PRIVATE-TOKEN 头传递）
  *   GITCODE_REPO    owner/repo
  *   GITCODE_REF     标签名（如 v0.1.0），默认读取 GITHUB_REF_NAME
  * 可选：
  *   GITCODE_API_BASE        默认 https://api.gitcode.com/api/v5
  *   GITCODE_RELEASE_DIR     默认 ./release
  *   GITCODE_BODY_FILE       发布说明文件；默认自动生成
+ *   GITCODE_RELEASE_NAME    默认 Workbench <tag>
  *
- * 说明：GitCode 的 OpenAPI 可能随站点版本调整；如你的实例端点不同，可通过
- * GITCODE_API_BASE 指向兼容网关，或按 docs/release.md 的手动上传步骤处理。
+ * 流程对应 GitCode OpenAPI v5：
+ *   - 创建 Release：POST /repos/:owner/:repo/releases
+ *   - 查询 Release：GET  /repos/:owner/:repo/releases/tags/:tag
+ *   - 获取附件上传地址：GET /repos/:owner/:repo/releases/:tag/upload_url?file_name=...
+ *   - 上传附件：PUT 返回的 url，携带返回的 headers
+ * 文档：https://docs.gitcode.com/docs/apis/
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const token = process.env.GITCODE_TOKEN?.trim();
 const repo = process.env.GITCODE_REPO?.trim();
 const tag = (process.env.GITCODE_REF ?? process.env.GITHUB_REF_NAME ?? '').trim();
 const base = (process.env.GITCODE_API_BASE?.trim() || 'https://api.gitcode.com/api/v5').replace(/\/+$/, '');
 const releaseDir = resolve(process.env.GITCODE_RELEASE_DIR ?? 'release');
+const releaseName = process.env.GITCODE_RELEASE_NAME?.trim() || `Workbench ${tag}`;
 
 if (!token || !repo) {
   console.log('跳过 GitCode 发布：未配置 GITCODE_TOKEN 或 GITCODE_REPO。');
@@ -36,8 +42,9 @@ if (!existsSync(releaseDir)) {
 }
 
 const headers = {
-  Authorization: `Bearer ${token}`,
+  'PRIVATE-TOKEN': token,
   Accept: 'application/json',
+  'Content-Type': 'application/json',
   'User-Agent': 'workbench-release-mirror',
 };
 
@@ -54,7 +61,11 @@ async function api(path, init = {}) {
     payload = text;
   }
   if (!response.ok) {
-    const error = new Error(`GitCode API ${response.status} ${path}: ${typeof payload === 'string' ? payload.slice(0, 300) : JSON.stringify(payload)?.slice(0, 300)}`);
+    const error = new Error(
+      `GitCode API ${response.status} ${path}: ${
+        typeof payload === 'string' ? payload.slice(0, 300) : JSON.stringify(payload).slice(0, 300)
+      }`,
+    );
     error.status = response.status;
     throw error;
   }
@@ -62,22 +73,28 @@ async function api(path, init = {}) {
 }
 
 const bodyFile = process.env.GITCODE_BODY_FILE;
-const body = bodyFile && existsSync(bodyFile)
-  ? readFileSync(bodyFile, 'utf8')
-  : [
-      `Workbench ${tag} 安装包镜像发布。`,
-      '',
-      '- Windows x64：下载 `*_windows-x64-setup.exe` 双击安装',
-      '- macOS Apple Silicon：下载 `*_macos-aarch64.dmg`，首次启动请参考仓库 docs/install-macos.md',
-      '- macOS Intel：下载 `*_macos-x64.dmg`',
-      '- 校验文件：`SHA256SUMS.txt`',
-      '',
-      '本 Release 由 GitHub Actions 在发布 GitHub Release 后自动镜像。',
-    ].join('\n');
+const body =
+  bodyFile && existsSync(bodyFile)
+    ? readFileSync(bodyFile, 'utf8')
+    : [
+        `Workbench ${tag} 安装包镜像发布。`,
+        '',
+        '- Windows x64：下载 `*_windows-x64-setup.exe` 双击安装（未配置商业代码签名，SmartScreen 提示时选择“更多信息 → 仍要运行”）',
+        '- macOS Apple Silicon：下载 `*_macos-aarch64.dmg`，首次启动请参考仓库 docs/install-macos.md',
+        '- macOS Intel：下载 `*_macos-x64.dmg`',
+        '- 校验文件：`SHA256SUMS.txt`',
+        '',
+        '本 Release 由 GitHub Actions 在 GitHub Release 发布后自动镜像。',
+      ].join('\n');
 
 let release;
 try {
-  release = await api(`/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`);
+  const found = await api(`/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`);
+  release = found && typeof found === 'object' && !Array.isArray(found) ? found : null;
+  if (!release) {
+    // 某些 GitCode 版本返回 200 + 空对象 / 数组表示不存在，再查一次单个 Release 接口。
+    release = await api(`/repos/${repo}/releases/${encodeURIComponent(tag)}`).catch(() => null);
+  }
 } catch (error) {
   if (error.status !== 404) throw error;
 }
@@ -85,45 +102,51 @@ try {
 if (!release) {
   release = await api(`/repos/${repo}/releases`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       tag_name: tag,
-      name: `Workbench ${tag}`,
+      name: releaseName,
       body,
-      draft: false,
-      prerelease: false,
+      release_status: 'latest',
     }),
   });
   console.log(`已在 GitCode 创建 Release：${tag}`);
 } else {
   console.log(`GitCode Release 已存在，继续补充附件：${tag}`);
 }
-
-const releaseId = release?.id ?? release?.release_id;
-if (!releaseId) {
-  console.error('GitCode 响应中缺少 release id，无法上传附件。响应：', JSON.stringify(release).slice(0, 300));
+if (!release || typeof release !== 'object') {
+  console.error('GitCode Release 响应格式异常：', JSON.stringify(release).slice(0, 300));
   process.exit(1);
 }
 
 const existingAssets = new Set(
-  (Array.isArray(release.assets) ? release.assets : []).map((asset) => asset.name ?? asset.file_name).filter(Boolean),
+  (Array.isArray(release.assets) ? release.assets : [])
+    .map((asset) => asset?.name ?? asset?.file_name)
+    .filter(Boolean),
 );
 const files = readdirSync(releaseDir)
-  .filter((name) => statSync(join(releaseDir, name)).isFile() && name !== 'SHA256SUMS.txt')
-  .concat(existsSync(join(releaseDir, 'SHA256SUMS.txt')) ? ['SHA256SUMS.txt'] : []);
+  .filter((name) => statSync(join(releaseDir, name)).isFile())
+  .sort();
 
 for (const name of files) {
   if (existingAssets.has(name)) {
     console.log(`  跳过已存在的附件：${name}`);
     continue;
   }
+  const upload = await api(
+    `/repos/${repo}/releases/${encodeURIComponent(tag)}/upload_url?file_name=${encodeURIComponent(name)}`,
+  );
+  if (!upload?.url) {
+    console.error(`获取 ${name} 的附件上传地址失败：`, JSON.stringify(upload).slice(0, 300));
+    process.exit(1);
+  }
   const buffer = readFileSync(join(releaseDir, name));
-  const form = new FormData();
-  form.append('file', new Blob([buffer]), basename(name));
-  await api(`/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`, {
-    method: 'POST',
-    body: form,
-  });
+  const putHeaders = { ...(upload.headers ?? {}), 'User-Agent': 'workbench-release-mirror' };
+  const put = await fetch(upload.url, { method: 'PUT', headers: putHeaders, body: buffer });
+  if (!put.ok) {
+    const text = await put.text().catch(() => '');
+    console.error(`上传 ${name} 失败（${put.status}）：${text.slice(0, 300)}`);
+    process.exit(1);
+  }
   console.log(`  已上传：${name}（${buffer.length} 字节）`);
 }
 
