@@ -5,6 +5,7 @@ export { Button, IconButton } from './Button';
 export type { ButtonProps, IconButtonProps, ButtonVariant, ButtonSize } from './Button';
 export { Field, Input, Textarea, Select, Switch, SwitchRow, CheckboxRow } from './form';
 export type { FieldProps, InputProps, TextareaProps, SelectProps, SwitchProps, SwitchRowProps, CheckboxRowProps } from './form';
+export { HelpTip } from './HelpTip';
 export { Badge, Card, PageHeader, SectionHeading, EmptyState, Callout, Progress, Spinner, Kbd, CodeBlock, Eyebrow } from './surfaces';
 export type {
   BadgeProps,
@@ -25,5 +26,6 @@ export { Dialog, DialogTrigger, DialogClose, DialogContent } from './Dialog';
 export type { DialogContentProps } from './Dialog';
 export { TooltipProvider, Tooltip } from './Tooltip';
 export type { TooltipProps } from './Tooltip';
+export type { HelpTipProps } from './HelpTip';
 export { Toaster, toast, dismissToast, clearToasts } from './Toast';
 export type { ToastOptions, ToastTone, ToastItem } from './Toast';

@@ -187,8 +187,8 @@
 
 .wb-field__label {
   display: flex;
-  align-items: baseline;
-  gap: var(--wb-space-2);
+  align-items: center;
+  gap: var(--wb-space-1-5);
   font-size: var(--wb-text-sm);
   font-weight: var(--wb-weight-medium);
   color: var(--wb-text-secondary);
@@ -436,6 +436,12 @@
   opacity: 0.55;
 }
 
+.wb-switch-row__label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-space-1-5);
+}
+
 .wb-switch-row__label {
   display: block;
   font-size: var(--wb-text-md);
@@ -668,10 +674,65 @@
   color: var(--wb-text);
 }
 
+.wb-help-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wb-text-muted);
+  cursor: help;
+  vertical-align: middle;
+  transition:
+    color var(--wb-duration-fast) var(--wb-ease),
+    background-color var(--wb-duration-fast) var(--wb-ease);
+}
+
+.wb-help-tip:hover {
+  background: var(--wb-hover-wash);
+  color: var(--wb-text);
+}
+
+.wb-help-tip:focus-visible {
+  outline: none;
+  background: var(--wb-hover-wash);
+  color: var(--wb-accent);
+  box-shadow: 0 0 0 2px var(--wb-accent-border);
+}
+
+.wb-help-tip__content {
+  max-width: 260px;
+  font-size: var(--wb-text-sm);
+  font-weight: var(--wb-weight-regular);
+  line-height: var(--wb-leading-normal);
+  text-align: left;
+}
+
+.wb-help-tip__content strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: var(--wb-weight-semibold);
+  color: var(--wb-text);
+}
+
+.wb-help-tip__content code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--wb-surface-inset);
+  color: var(--wb-text);
+  font-family: var(--wb-font-mono);
+  font-size: 0.92em;
+}
+
 .wb-page-header__desc {
   margin-top: var(--wb-space-2);
   max-width: 68ch;
-  font-size: var(--wb-text-base);
+  font-size: var(--wb-text-md);
   color: var(--wb-text-secondary);
   line-height: var(--wb-leading-normal);
 }
@@ -702,6 +763,12 @@
   justify-content: space-between;
   gap: var(--wb-space-4);
   margin-bottom: var(--wb-space-3);
+}
+
+.wb-section-heading__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-space-1-5);
 }
 
 .wb-section-heading__title {
@@ -1259,6 +1326,11 @@
 
 /* ── Tooltip ───────────────────────────────────────────────────────── */
 
+/* Tooltip 只展示信息，不拦截其下方的鼠标 / 触摸事件。 */
+[data-radix-popper-content-wrapper]:has(> .wb-tooltip) {
+  pointer-events: none;
+}
+
 .wb-tooltip {
   z-index: calc(var(--wb-z-toast) + 10);
   max-width: 280px;
@@ -1270,6 +1342,7 @@
   font-size: var(--wb-text-sm);
   line-height: var(--wb-leading-snug);
   box-shadow: var(--wb-shadow-md);
+  pointer-events: none;
   animation: wb-fade-in var(--wb-duration-fast) var(--wb-ease);
 }
 

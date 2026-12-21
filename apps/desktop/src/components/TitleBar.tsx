@@ -69,7 +69,6 @@ export function TitleBar() {
       <div className="titlebar__brand wb-drag" data-tauri-drag-region>
         <img src={iconUrl} alt="" className="titlebar__logo" draggable={false} />
         <span className="titlebar__name">Workbench</span>
-        <span className="titlebar__tag wb-mono">LOCAL</span>
       </div>
 
       <div className="titlebar__center">
@@ -91,28 +90,17 @@ export function TitleBar() {
 
       <div className="titlebar__right">
         {!isDesktop ? (
-          <Tooltip content="当前通过浏览器预览运行，数据写入 localStorage；桌面端使用 SQLite 与 Tauri 内核。">
+          <Tooltip content="浏览器预览：数据保存在 localStorage，用于界面与交互演示；桌面端使用本地 JSON 文件与 SQLite 运行时。">
             <span className="titlebar__preview wb-mono" tabIndex={0}>
-              BROWSER PREVIEW
+              PREVIEW
             </span>
           </Tooltip>
         ) : null}
 
-        <Tooltip content={activeView === 'overview' ? '刷新概览' : '回到工作台概览'}>
-          <button
-            type="button"
-            className={cx('wb-icon-btn wb-icon-btn--ghost wb-icon-btn--sm', activeView === 'overview' && 'is-active')}
-            aria-label="工作台概览"
-            onClick={() => setActiveView('overview')}
-          >
-            <Icon name="layout-dashboard" size={16} />
-          </button>
-        </Tooltip>
-
         <Tooltip content={pendingTaskCount > 0 ? `${pendingTaskCount} 个任务正在处理` : '任务队列空闲'}>
           <button
             type="button"
-            className={cx('wb-icon-btn wb-icon-btn--ghost wb-icon-btn--sm titlebar__task-btn', pendingTaskCount > 0 && 'is-active')}
+            className={cx('wb-icon-btn wb-icon-btn--ghost wb-icon-btn--sm titlebar__task-btn', pendingTaskCount > 0 && 'is-active', activeView === 'tasks' && 'is-active')}
             aria-label="任务队列"
             onClick={() => setActiveView('tasks')}
           >

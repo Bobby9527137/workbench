@@ -100,7 +100,7 @@
 .input-composer__actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: var(--wb-space-3);
   margin-top: 2px;
@@ -158,19 +158,22 @@
   color: var(--wb-accent);
 }
 
-.input-dropzone h3 {
+.input-dropzone__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-space-1);
   margin-top: var(--wb-space-3);
+}
+
+.input-dropzone h3 {
+  margin-top: 0;
   font-size: var(--wb-text-base);
   font-weight: var(--wb-weight-semibold);
   color: var(--wb-text);
 }
 
-.input-dropzone p {
-  max-width: 36ch;
-  margin: var(--wb-space-1-5) 0 var(--wb-space-3-5);
-  font-size: var(--wb-text-sm);
-  line-height: 1.65;
-  color: var(--wb-text-muted);
+.input-dropzone__head + .wb-btn {
+  margin-top: var(--wb-space-4);
 }
 
 .input-watch .wb-switch-row {
@@ -502,26 +505,25 @@
 }
 
 .data-records__eyebrow {
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
+  font-size: var(--wb-text-xs);
+  letter-spacing: 0;
   color: var(--wb-accent);
   overflow-wrap: anywhere;
 }
 
-.data-records__title h2 {
+.data-records__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-space-1-5);
+}
+
+.data-records__title-row h2 {
   margin-top: var(--wb-space-1);
   font-size: var(--wb-text-xl);
   font-weight: var(--wb-weight-semibold);
   letter-spacing: var(--wb-tracking-snug);
   line-height: 1.25;
   color: var(--wb-text);
-}
-
-.data-records__title p {
-  margin-top: var(--wb-space-1);
-  font-size: var(--wb-text-sm);
-  line-height: 1.6;
-  color: var(--wb-text-secondary);
 }
 
 .data-records__badges {

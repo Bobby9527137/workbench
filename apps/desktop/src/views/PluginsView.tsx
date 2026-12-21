@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogContent,
   EmptyState,
+  HelpTip,
   Icon,
   PageHeader,
   SectionHeading,
@@ -190,14 +191,19 @@ export function PluginsView() {
   return (
     <div className="page plugins-page">
       <PageHeader
-        eyebrow="PLUGIN RUNTIME / REGISTRY"
         title="插件中心"
         meta={
           <Badge tone={activeCount > 0 ? 'success' : 'neutral'} dot>
             {activeCount} / {validPlugins.length} 运行中
           </Badge>
         }
-        description="Workbench 不把工具写死在壳层里。每个插件通过清单声明权限、面板、命令、数据集合与导出，再由运行时校验并装载。"
+        help={
+          <>
+            <strong>契约先于实现</strong>
+            每个插件通过清单声明权限、面板、命令、数据集合与导出，运行时校验通过后才会注册；面板或命令缺少实现会在激活前被拒绝。当前阶段插件随应用构建，启用、停用与权限调整即时生效，数据与设置保存在本机。
+          </>
+        }
+        helpLabel="关于插件运行时"
         actions={
           <>
             <Button
@@ -220,36 +226,28 @@ export function PluginsView() {
         }
       />
 
-      <div className="plugins-banner">
-        <Callout tone="info" title="契约先于实现" icon={<Icon name="workflow" size={16} />}>
-          清单声明什么，运行时才会注册什么；面板或命令缺少实现会在激活前被拒绝。当前阶段插件随应用一同构建，停用 / 启用与权限配置即时生效，数据与设置全部保存在本机。
-        </Callout>
-      </div>
-
       <div className="stat-strip stat-strip--three">
         <div className="stat-tile">
-          <span className="stat-tile__label">已发现插件</span>
+          <span className="stat-tile__label">已发现</span>
           <span className="stat-tile__value wb-mono">{validPlugins.length}</span>
-          <span className="stat-tile__hint">来自 plugins/* 的本地插件包</span>
         </div>
         <div className="stat-tile">
           <span className="stat-tile__label">运行中</span>
           <span className="stat-tile__value wb-mono">{activeCount}</span>
-          <span className="stat-tile__hint">已激活并贡献面板 / 命令</span>
         </div>
         <div className="stat-tile">
           <span className="stat-tile__label">需要处理</span>
           <span className="stat-tile__value wb-mono">{errorCount + plugins.filter((plugin) => plugin.invalid).length}</span>
-          <span className="stat-tile__hint">激活异常、清单无效或内核不兼容</span>
         </div>
       </div>
 
       <SectionHeading
-        title="已安装插件"
-        description="启用前会展示权限清单；停用后数据仍保留，可随时重新启用。"
+        title="插件"
+        help="启用前会展示权限清单；停用后数据仍保留，可随时重新启用。"
+        helpLabel="关于启用与停用"
         actions={
           <Badge tone="neutral" mono>
-            {plugins.length} PACKAGES
+            {plugins.length} 个
           </Badge>
         }
       />
@@ -259,7 +257,7 @@ export function PluginsView() {
           <EmptyState
             icon={<Icon name="blocks" size={20} />}
             title="还没有发现插件包"
-            description="运行脚手架命令创建一个插件包，或在 plugins/ 目录中添加带 plugin.json 与 index.tsx 的目录。"
+            description="使用「创建插件」生成符合契约的插件包。"
             action={
               <Button variant="primary" leadingIcon={<Icon name="package-plus" size={15} />} onClick={() => setScaffoldOpen(true)}>
                 查看创建方式
@@ -300,6 +298,9 @@ export function PluginsView() {
                     <div className="plugin-card__title">
                       <div className="plugin-card__name-row">
                         <h3>{manifest?.name ?? `无效清单 · ${plugin.packageKey}`}</h3>
+                        {manifest ? (
+                          <HelpTip label="插件说明" content={manifest.description} />
+                        ) : null}
                         <span className="plugin-card__version wb-mono">
                           v{manifest?.version ?? plugin.installedVersion ?? '—'}
                         </span>
@@ -310,10 +311,6 @@ export function PluginsView() {
                       {status.label}
                     </Badge>
                   </div>
-
-                  <p className="plugin-card__desc">
-                    {manifest?.description ?? '清单未通过校验，运行时不会加载这个插件包。'}
-                  </p>
 
                   {plugin.error ? (
                     <div className={`plugin-card__error${plugin.status === 'incompatible' ? ' is-warning' : ''}`}>
@@ -332,10 +329,6 @@ export function PluginsView() {
                         <span>
                           <Icon name="cpu" size={13} />
                           内核 <code className="wb-mono">{manifest.kernel}</code>
-                        </span>
-                        <span>
-                          <Icon name="layers" size={13} />
-                          {plugin.packageKey}/plugin.json
                         </span>
                       </div>
                       <div className="plugin-card__contributions">
@@ -389,21 +382,6 @@ export function PluginsView() {
         </div>
       )}
 
-      <div className="plugins-dev-note">
-        <span className="plugins-dev-note__icon">
-          <Icon name="terminal" size={16} />
-        </span>
-        <div>
-          <strong>新增工具不需要重做壳层</strong>
-          <p>
-            运行 <code className="lab-code-chip">npm run plugin:new -- &lt;slug&gt;</code> 生成标准插件包；开发服务器会自动发现新清单，再由插件中心启用并授权。
-          </p>
-        </div>
-        <Button variant="ghost" size="sm" trailingIcon={<Icon name="arrow-right" size={14} />} onClick={() => setScaffoldOpen(true)}>
-          查看步骤
-        </Button>
-      </div>
-
       {/* 启用与授权对话框 */}
       <Dialog
         open={Boolean(enableTarget)}
@@ -433,10 +411,6 @@ export function PluginsView() {
             }
           >
             <div className="enable-dialog">
-              <p className="enable-dialog__lead">{enableTarget.manifest.description}</p>
-              <Callout tone="info" title="按需授权，随时可改">
-                必需权限用于保证插件正常工作；可选权限可以现在取消勾选，或稍后在详情中调整。未获授权的操作会被运行时拒绝并提示 <code className="lab-code-chip">permission_denied</code>。
-              </Callout>
               <div className="enable-dialog__perms">
                 {enableTarget.manifest.permissions.length === 0 ? (
                   <p className="muted-text">该插件未声明任何权限。</p>
@@ -505,8 +479,6 @@ export function PluginsView() {
                   </Callout>
                 ) : null}
 
-                <p className="plugin-detail__lead">{detailPlugin.manifest.description}</p>
-
                 <div className="plugin-detail__grid">
                   <div>
                     <span>状态</span>
@@ -521,31 +493,22 @@ export function PluginsView() {
                     <strong className="wb-mono">{detailPlugin.manifest.kernel}</strong>
                   </div>
                   <div>
-                    <span>入口文件</span>
-                    <strong className="wb-mono">{detailPlugin.manifest.entry}</strong>
-                  </div>
-                  <div>
-                    <span>来源</span>
-                    <strong className="wb-mono">bundled · {detailPlugin.packageKey}</strong>
-                  </div>
-                  <div>
-                    <span>安装版本</span>
-                    <strong className="wb-mono">{detailPlugin.installedVersion ?? '—'}</strong>
-                  </div>
-                  <div>
-                    <span>最近状态变更</span>
-                    <strong>{detailPlugin.updatedAt ? new Date(detailPlugin.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '—'}</strong>
+                    <span>版本</span>
+                    <strong className="wb-mono">
+                      v{detailPlugin.manifest.version} · {detailPlugin.packageKey}
+                    </strong>
                   </div>
                 </div>
 
                 <section className="plugin-detail__section">
                   <SectionHeading
                     title="权限配置"
-                    description={
+                    help={
                       detailPlugin.status === 'active'
-                        ? '运行中的插件会立即应用新的授权结果。'
-                        : '保存后会在下次启用时生效；启用时默认预选已保存的授权。'
+                        ? '运行中的插件会立即应用新的授权结果；未获授权的操作会被运行时拒绝。'
+                        : '保存后会在下次启用时生效；启用时默认预选已保存的授权。必需权限始终锁定勾选。'
                     }
+                    helpLabel="关于权限配置"
                   />
                   {detailPlugin.manifest.permissions.length === 0 ? (
                     <p className="muted-text">该插件未声明任何权限。</p>
@@ -574,7 +537,7 @@ export function PluginsView() {
                 </section>
 
                 <section className="plugin-detail__section">
-                  <SectionHeading title="贡献点" description="清单声明的面板、命令、数据集合与导出" />
+                  <SectionHeading title="贡献点" />
                   <div className="plugin-contrib">
                     {(detailPlugin.manifest.contributes.panels ?? []).map((panel) => (
                       <div key={`panel-${panel.id}`} className="plugin-contrib__row">

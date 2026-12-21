@@ -55,7 +55,8 @@ Workbench 是一个本地优先的桌面工作平台**底座**。它不实现具
 ## 4. 统一设计系统（`packages/ui`）
 
 - **唯一色彩来源**：`src/styles/tokens.css` 定义主题、强调色、字体、字号、间距、圆角、阴影、层级、动效与控件尺寸；其它 UI 样式只能 `var(--wb-*)` 或 `color-mix(...)`。`check:boundaries` 会拒绝非 `tokens.css` 样式文件里的硬编码颜色。
-- **组件**：Button、IconButton、Field、Input、Textarea、Select、Switch、SwitchRow、CheckboxRow、Badge、Card、PageHeader、SectionHeading、EmptyState、Callout、Progress、Spinner、Kbd、CodeBlock、DataTable、Tabs、SegmentedControl、Dialog、Tooltip、Toaster / toast、Icon 注册表。
+- **组件**：Button、IconButton、Field、Input、Textarea、Select、Switch、SwitchRow、CheckboxRow、Badge、Card、PageHeader、SectionHeading、HelpTip、EmptyState、Callout、Progress、Spinner、Kbd、CodeBlock、DataTable、Tabs、SegmentedControl、Dialog、Tooltip、Toaster / toast、Icon 注册表。
+- **信息密度**：页面顶部只保留标题、关键状态与主操作；帮助文字放在标题或字段旁的小问号 Tooltip；空状态只给一句短引导，破坏性确认保留必要后果说明。侧栏分类标题与导航项同为 14px，以 600 字重与次级色建立层级。
 - **布局原语**：`wb-page`、`wb-stack`、`wb-row`、`wb-grid-2`、`wb-list`、`wb-list-item`、`wb-muted`、`wb-text`，供插件面板直接复用统一间距与排版。
 - **图标注册表**：插件清单只引用 `Icon` 名称，运行时安全回退到 `Puzzle`，不允许插件注入任意 SVG。
 

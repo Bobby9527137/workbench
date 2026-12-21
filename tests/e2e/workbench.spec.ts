@@ -14,7 +14,7 @@ async function openFresh(page: Page): Promise<string[]> {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.locator('.overview-hero')).toBeVisible();
+  await expect(page.locator('.overview-metrics')).toBeVisible();
   return errors;
 }
 
@@ -33,12 +33,24 @@ async function expectNoErrors(errors: string[]) {
 test('壳层、导航、命令面板与侧栏折叠', async ({ page }) => {
   const errors = await openFresh(page);
   await expect(page).toHaveTitle('Workbench');
-  await expect(page.getByRole('heading', { name: '工作台已就绪' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
   // 默认固定为浅色冷灰，不随 colorScheme=dark 的浏览器偏好改变。
   await expect(page.locator('html')).toHaveAttribute('data-wb-theme', 'light');
   await expect(page.locator('html')).toHaveAttribute('data-wb-accent', 'ember');
   await expect(page.locator('.overview-metric')).toHaveCount(4);
   await expect(page.locator('.sidebar__item')).toHaveCount(7);
+
+  // 侧栏分类标题不再小于导航项字号；页面说明收进小问号 Tooltip。
+  const sidebarType = await page.evaluate(() => ({
+    label: parseFloat(getComputedStyle(document.querySelector('.sidebar__section-label')!).fontSize),
+    item: parseFloat(getComputedStyle(document.querySelector('.sidebar__item')!).fontSize),
+  }));
+  expect(sidebarType.label).toBeGreaterThanOrEqual(sidebarType.item);
+  const help = page.getByRole('button', { name: '关于本地工作台' });
+  await help.click();
+  await expect(page.locator('.wb-tooltip')).toContainText('SQLite 只保存设置');
+  await help.click();
+  await expect(page.locator('.wb-tooltip')).toHaveCount(0);
 
   // 逐个访问核心页面
   const routes: Array<[string, string]> = [
@@ -54,7 +66,7 @@ test('壳层、导航、命令面板与侧栏折叠', async ({ page }) => {
     await expect(page.locator('.wb-page-header__title')).toHaveText(heading);
   }
   await page.getByTestId('nav-overview').click();
-  await expect(page.locator('.overview-hero')).toBeVisible();
+  await expect(page.locator('.overview-metrics')).toBeVisible();
 
   // 命令面板：Ctrl+K 打开，搜索并跳转，Esc 关闭
   await page.keyboard.press('Control+k');
@@ -76,12 +88,12 @@ test('壳层、导航、命令面板与侧栏折叠', async ({ page }) => {
 
   // 侧栏折叠与持久化（先回到概览，刷新后应恢复该页面）
   await page.getByTestId('nav-overview').click();
-  await expect(page.locator('.overview-hero')).toBeVisible();
+  await expect(page.locator('.overview-metrics')).toBeVisible();
   await page.getByTestId('sidebar-toggle').click();
   await expect(page.locator('.sidebar')).toHaveClass(/is-collapsed/);
   await expect(page.locator('.titlebar')).toHaveClass(/titlebar--sidebar-collapsed/);
   await page.reload();
-  await expect(page.locator('.overview-hero')).toBeVisible();
+  await expect(page.locator('.overview-metrics')).toBeVisible();
   await expect(page.locator('.sidebar')).toHaveClass(/is-collapsed/);
   await page.getByTestId('sidebar-toggle').click();
   await expect(page.locator('.sidebar')).not.toHaveClass(/is-collapsed/);

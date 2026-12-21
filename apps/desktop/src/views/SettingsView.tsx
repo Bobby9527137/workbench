@@ -6,6 +6,7 @@ import {
   Button,
   Callout,
   Card,
+  HelpTip,
   Icon,
   IconButton,
   PageHeader,
@@ -139,19 +140,26 @@ export function SettingsView() {
   return (
     <div className="page settings-page">
       <PageHeader
-        eyebrow="PREFERENCES / LOCAL"
         title="设置"
         meta={<Badge tone="neutral" mono>LOCAL ONLY</Badge>}
-        description="外观、本地存储、更新与关于。所有偏好只保存在这台设备的本地存储中，不涉及账号或云同步。"
+        help={
+          <>
+            <strong>本机偏好与存储</strong>
+            外观与壳层偏好保存在 SQLite 运行时库；长期数据保存在本地 JSON 文件。没有账号、云同步、远程存储或系统级全局快捷键；应用内使用 Ctrl/⌘ + K 打开命令面板。
+          </>
+        }
+        helpLabel="关于设置"
       />
 
       <div className="settings-grid">
         <Card className="settings-card settings-span-7" padding="none">
           <div className="settings-card__head">
-            <div>
-              <div className="settings-card__eyebrow wb-mono">APPEARANCE</div>
-              <h2>外观与密度</h2>
-              <p>外观偏好会立即应用到壳层与所有插件面板，并缓存一份到本机用于首帧防闪烁。</p>
+            <div className="settings-card__title-row">
+              <h2>外观与偏好</h2>
+              <HelpTip
+                label="关于外观与偏好"
+                content="外观偏好会立即应用到壳层与所有插件面板，并缓存一份到本机用于首屏防闪烁；设置保存在 SQLite 运行时库。"
+              />
             </div>
             <span className="settings-card__glyph">
               <Icon name="sparkles" size={18} />
@@ -159,9 +167,9 @@ export function SettingsView() {
           </div>
           <div className="settings-card__body">
             <div className="settings-row">
-              <div className="settings-row__text">
+              <div className="settings-row__label">
                 <strong>外观主题</strong>
-                <p>默认浅色冷灰，可跟随系统，或固定为浅色 / 深色。</p>
+                <HelpTip label="外观主题说明" content="默认浅色冷灰，不跟随系统；“跟随系统”会读取操作系统深浅色偏好，也可固定为浅色或深色。" />
               </div>
               <SegmentedControl<ThemePreference>
                 value={appearance.theme}
@@ -176,9 +184,9 @@ export function SettingsView() {
             </div>
             <div className="settings-divider" />
             <div className="settings-row">
-              <div className="settings-row__text">
+              <div className="settings-row__label">
                 <strong>强调色</strong>
-                <p>用于主按钮、选中态、链接与焦点环，同一套 token 贯穿全部插件。</p>
+                <HelpTip label="强调色说明" content="用于主按钮、选中态、链接与焦点环；同一套设计 token 贯穿壳层和所有插件面板。" />
               </div>
               <div className="accent-picker" role="radiogroup" aria-label="强调色">
                 {ACCENTS.map((option) => {
@@ -205,9 +213,9 @@ export function SettingsView() {
             </div>
             <div className="settings-divider" />
             <div className="settings-row">
-              <div className="settings-row__text">
+              <div className="settings-row__label">
                 <strong>界面密度</strong>
-                <p>紧凑模式会缩小控件高度、表格行高与页面留白，适合信息密集场景。</p>
+                <HelpTip label="界面密度说明" content="紧凑模式会缩小控件高度、表格行高与页面留白，适合信息密集场景。" />
               </div>
               <SegmentedControl<Density>
                 value={appearance.density}
@@ -224,17 +232,20 @@ export function SettingsView() {
               checked={sidebarCollapsed}
               onCheckedChange={setSidebarCollapsed}
               label="收起侧边栏"
-              description="只保留图标导航，为内容区腾出更多横向空间；也可以随时点击侧栏底部的按钮切换。"
+              helpLabel="收起侧边栏说明"
+              help="只保留图标导航，为内容区腾出更多横向空间；也可以随时点击侧栏底部的按钮切换。"
             />
           </div>
         </Card>
 
         <Card className="settings-card settings-span-5" padding="none">
           <div className="settings-card__head">
-            <div>
-              <div className="settings-card__eyebrow wb-mono">UPDATE</div>
+            <div className="settings-card__title-row">
               <h2>版本与更新</h2>
-              <p>从配置的 GitHub / GitCode Release 源检查新版本。</p>
+              <HelpTip
+                label="关于版本与更新"
+                content="从配置的 GitHub / GitCode Release 源检查新版本，只读取公开的 Release 元数据，不上传任何本地数据。当前版本的更新检查为只读提示，下载与安装由 Release 安装包完成；macOS ad-hoc 签名包的首次启动引导见 docs/install-macos.md。"
+              />
             </div>
             <span className="settings-card__glyph">
               <Icon name="download" size={18} />
@@ -277,19 +288,17 @@ export function SettingsView() {
                 {updateResult.notes ? <p className="settings-update__notes">{updateResult.notes}</p> : null}
               </Callout>
             ) : null}
-            <p className="settings-hint">
-              检查更新只读取公开的 Release 元数据，不上传任何本地数据。当前版本的更新检查为只读提示；下载与安装由 Release 安装包完成。macOS ad-hoc 签名包的首次启动引导见
-              <code className="lab-code-chip"> docs/install-macos.md</code>。
-            </p>
           </div>
         </Card>
 
         <Card className="settings-card settings-span-12" padding="none">
           <div className="settings-card__head">
-            <div>
-              <div className="settings-card__eyebrow wb-mono">STORAGE</div>
+            <div className="settings-card__title-row">
               <h2>本地存储与运行环境</h2>
-              <p>数据默认只保存在本机。卸载应用不会自动删除数据目录，需要你自行备份或清理。</p>
+              <HelpTip
+                label="关于本地存储"
+                content="数据默认只保存在本机。卸载应用不会自动删除数据目录，需要自行备份或清理。长期记录与输入是 records/、inbox/ 下的可读文件；SQLite 只保存设置、插件状态、任务与日志。"
+              />
             </div>
             <span className="settings-card__glyph">
               <Icon name="hard-drive" size={18} />
@@ -300,8 +309,10 @@ export function SettingsView() {
               {paths.map((row) => (
                 <div key={row.key} className="path-row">
                   <div className="path-row__label">
-                    <strong>{row.label}</strong>
-                    <span>{row.hint}</span>
+                    <div className="path-row__label-row">
+                      <strong>{row.label}</strong>
+                      <HelpTip content={row.hint} label={`${row.label}说明`} />
+                    </div>
                   </div>
                   <div className="path-row__value-wrap">
                     <code className="path-row__value wb-mono" title={row.value}>
@@ -347,9 +358,6 @@ export function SettingsView() {
               </div>
             </div>
 
-            <Callout tone="info" title="本地优先约定">
-              没有账号体系、没有云同步、没有远程数据存储，也不注册任何系统级全局快捷键。应用内仅使用 Ctrl/⌘ + K 打开命令面板。长期数据以本地 JSON 文件保存，SQLite 只承担设置、插件状态、任务与日志等运行时状态；插件通过统一数据总线与清单声明的权限访问本地能力。
-            </Callout>
           </div>
         </Card>
 
@@ -363,10 +371,9 @@ export function SettingsView() {
                   v{bootstrap?.appVersion ?? '0.1.0'}
                 </Badge>
               </div>
-              <p>本地优先、插件化的跨平台桌面工作平台底座。它本身不内置业务工具，而是承载工具契约、统一体验与本地运行能力。</p>
+              <p>本地优先的跨平台桌面工作平台底座，不内置具体业务工具。</p>
             </div>
             <div className="settings-about__meta">
-              <span className="wb-mono">WORKBENCH FOUNDATION</span>
               <span>© 2026 Workbench Contributors</span>
             </div>
           </div>
@@ -382,7 +389,7 @@ export function SettingsView() {
           </div>
           <div className="settings-about__foot">
             <Icon name="shield-check" size={14} />
-            数据默认不出本机 · 无账号 · 无云同步 · 无全局快捷键
+            数据保存在本机 · 无账号 · 无云同步
           </div>
         </Card>
       </div>

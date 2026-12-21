@@ -25,12 +25,12 @@
 ✓ 日志包含 plugin.enabled
 ✓ 日志包含 export.saved
 ✓ 日志包含 input.captured
-✓ 长期记录写入 records/<命名空间>/<集合>/<id>.json — rec_9a0027f54abf42a8.json, rec_ac7527edc4fb4050.json
-✓ 输入收件箱写入独立 inbox/<id>.json 文件 — inp_0bd2c0e4b4d3448f.json, inp_0c87b959a00e4f90.json, inp_38ea5e8d3dab4168.json, inp_e6fb092073f94083.json
+✓ 长期记录写入 records/<命名空间>/<集合>/<id>.json — rec_609f80d149a8487d.json, rec_6ebde0f08f0e4274.json
+✓ 输入收件箱写入独立 inbox/<id>.json 文件 — inp_31f72c876aa14aec.json, inp_989434046f1e4aa6.json, inp_bf6036f484c24c19.json, inp_fa20801d1ffd4be4.json
 ✓ 记录 JSON 可读且带 revision / namespace
 ✓ SQLite 只保留运行时表，不包含 records / inputs — logs,plugin_states,settings,tasks
 ✓ SQLite schema 版本为 2 — 2
-✓ exports 目录存在并写入 Markdown 与 XLSX 文件 — input-inp_e6fb092073f94083.md, probes-2026-12-21-06-16-33.xlsx, workbench-lab-report-2026-12-21-06-16-31.md
+✓ exports 目录存在并写入 Markdown 与 XLSX 文件 — input-inp_fa20801d1ffd4be4.md, probes-2026-12-21-07-22-09.xlsx, workbench-lab-report-2026-12-21-07-22-07.md
 ✓ 运行期间无页面错误
 
 34/34 项通过

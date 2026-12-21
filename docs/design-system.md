@@ -9,10 +9,10 @@
 ## 1. 设计语言
 
 - **气质**：冷静、精确、像一张做工考究的浅灰工作台。冷中性浅灰层级 + 单一强调色 + 高可读性的中英混排；深色主题作为可选外观保留。
-- **字体**：`Inter Variable`（拉丁与数字）+ `Noto Sans SC Variable`（中文）+ `JetBrains Mono Variable`（代码、ID、时间与数据）。字体文件随应用打包，离线可用。
-- **层级**：页面标题 26px / 半粗 / 紧字距；卡片标题 14–16px；正文 13–14px；辅助文字 11–12px；eyebrow 使用 11px 等宽大写字距。
-- **形状**：8–13px 圆角为主，弹窗 18px，徽标使用全圆角；边框为低对比度半透明白/黑，强调色只用于主动作、选中态与关键数字。
-- **背景**：主内容区有极淡的 44px 工程网格；Hero 卡片使用强调色径向柔光与圆环装饰，全部由 token 派生。
+- **字体**：`Inter Variable`（拉丁与数字）+ 系统中文优先（macOS `PingFang SC`、Windows `Microsoft YaHei UI`）+ `Noto Sans SC Variable` 跨平台回退 + `JetBrains Mono Variable`（代码、ID、时间与数据）。中文正文优先使用系统原生字体以获得更清晰的小字号渲染；Noto Sans SC 随应用打包用于缺少系统中文字体的环境，离线可用。
+- **层级**：页面标题 28px / 600 / 轻字距；卡片标题 17px；正文 14–15px；辅助文字 12–13px；最小字号 11px。**侧栏分类标题与导航项同为 14px**（分类 600 字重、次级文字色；导航项 400–500 字重），不再使用 10px 等宽大写分类标签。
+- **形状**：8–13px 圆角为主，弹窗 18px，徽标使用全圆角；边框为低对比度半透明灰，强调色只用于主动作、选中态与关键数字。
+- **背景**：主内容区有极淡的 44px 工程网格；Hero 风格的大面积营销文案已移除，页面只呈现关键指标、动作与结构性信息。
 
 ## 2. Token 体系
 
@@ -42,11 +42,11 @@
 
 | Token | 值 |
 | --- | --- |
-| `--wb-font-sans` | `Inter Variable`, `Noto Sans SC Variable`, `PingFang SC`, `Microsoft YaHei UI`, system-ui |
-| `--wb-font-mono` | `JetBrains Mono Variable`, `SFMono-Regular`, `Cascadia Code`, Consolas |
-| `--wb-text-2xs` … `--wb-text-4xl` | 10 / 11 / 12 / 13 / 14 / 16 / 20 / 26 / 34 / 44 px |
-| `--wb-leading-tight/snug/normal/relaxed` | 1.2 / 1.4 / 1.6 / 1.75 |
-| `--wb-weight-regular/medium/semibold/bold` | 420 / 520 / 600 / 700（可变字体） |
+| `--wb-font-sans` | `Inter Variable`, `PingFang SC`, `Microsoft YaHei UI`, `Microsoft YaHei`, `Noto Sans SC Variable`, system-ui |
+| `--wb-font-mono` | `JetBrains Mono Variable`, `Cascadia Code`, `SFMono-Regular`, Consolas, `Microsoft YaHei UI` |
+| `--wb-text-2xs` … `--wb-text-4xl` | 11 / 12 / 13 / 14 / 15 / 17 / 21 / 28 / 34 / 44 px |
+| `--wb-leading-tight/snug/normal/relaxed` | 1.22 / 1.42 / 1.62 / 1.75 |
+| `--wb-weight-regular/medium/semibold/bold` | 400 / 500 / 600 / 700 |
 
 ### 2.3 间距、圆角、控件与动效
 
@@ -64,7 +64,8 @@
 | IconButton | `IconButton` | 必须提供 `label` 作为无障碍名称与原生 tooltip |
 | 表单 | `Field`、`Input`、`Textarea`、`Select`、`Switch`、`SwitchRow`、`CheckboxRow` | 统一 label / hint / error；Switch 基于 Radix |
 | 徽标与卡片 | `Badge`、`Card`（default / flat / outlined / accent） | 语义 tone：neutral / accent / success / warning / danger / info |
-| 页面结构 | `PageHeader`、`SectionHeading`、`Eyebrow` | 标题、描述、动作区与 mono eyebrow |
+| 页面结构 | `PageHeader`、`SectionHeading`、`Eyebrow` | 标题、动作区与 `help` 小问号；次要说明不常驻页面 |
+| 说明 | `HelpTip` | 字段 / 标题旁的小问号（14px 图标，20px 点击热区）；悬浮显示，点击固定，再点或点外部关闭；触屏点击切换，键盘 Tab 聚焦打开、Esc / 失焦关闭 |
 | 状态 | `EmptyState`、`Callout`、`Progress`、`Spinner` | 空状态、提示与进度 |
 | 数据展示 | `DataTable`、`Kbd`、`CodeBlock` | 泛型列定义、固定表头、空状态、行点击 / 键盘选择 |
 | 导航 | `Tabs`、`TabsList`、`TabsTrigger`、`TabsContent`、`SegmentedControl` | Radix Tabs + 分段单选 |
@@ -88,11 +89,13 @@
 ## 4. 使用约定
 
 1. **先找组件，再写样式**：能用 Button / Card / DataTable / Callout 表达的内容，不手写基础控件。
-2. **颜色只来自 token**：业务代码与插件禁止写死颜色；需要强调时使用 `Badge tone`、`Callout tone`、`var(--wb-accent-*)` 或 `color-mix` 派生。
-3. **不写内联样式对象**：布局用组件属性或 `wb-*` 布局类。边界检查会拒绝插件中的 `style={{ ... }}` 与裸颜色。
-4. **可访问性**：图标按钮必须有 `label`；Dialog 统一携带标题与描述（无可见描述时提供 screen-reader 文本）；表格用 `aria-label`；焦点环使用 `--wb-accent`。
-5. **破坏性操作二次确认**：清空输入、清空集合、清空任务记录、清空日志均使用统一 Dialog + danger Button；单条删除直接执行并给出 Toast。
-6. **反馈一致**：成功、信息、警告、失败分别使用 success / info / warning / danger tone；失败 Toast 包含可读错误（`describeError`）。
+2. **页面只留关键信息，解释进小问号**：页面顶部不放长说明段落和装饰性英文 eyebrow；标题、关键数字、身份信息与主操作直接可见，用法、存储位置、限制与背景解释收进 `HelpTip`（`PageHeader help`、`SectionHeading help`、`Field help`、`SwitchRow help`，或独立 `<HelpTip content="…" />`）。空状态只保留一句短引导，破坏性确认保留必要后果说明。
+3. **字号层级**：侧栏分类标题与导航项同为 14px，通过字重与颜色区分；不要在页面中新增 9–10px 的常驻标签，最小字号为 11px（`--wb-text-2xs`）。
+4. **颜色只来自 token**：业务代码与插件禁止写死颜色；需要强调时使用 `Badge tone`、`Callout tone`、`var(--wb-accent-*)` 或 `color-mix` 派生。
+5. **不写内联样式对象**：布局用组件属性或 `wb-*` 布局类。边界检查会拒绝插件中的 `style={{ ... }}` 与裸颜色。
+6. **可访问性**：图标按钮必须有 `label`；Dialog 统一携带标题与描述（无可见描述时提供 screen-reader 文本）；表格用 `aria-label`；焦点环使用 `--wb-accent`。
+7. **破坏性操作二次确认**：清空输入、清空集合、清空任务记录、清空日志均使用统一 Dialog + danger Button；单条删除直接执行并给出 Toast。
+8. **反馈一致**：成功、信息、警告、失败分别使用 success / info / warning / danger tone；失败 Toast 包含可读错误（`describeError`）。
 
 ## 5. 自动化约束
 

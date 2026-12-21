@@ -5,7 +5,7 @@
 | 平台 | 产物 | 生成方式 |
 | --- | --- | --- |
 | Windows x64 | `Workbench_<version>_windows-x64-setup.exe` | 本地 `npm run desktop:build` 或 Release 工作流（NSIS，当前用户安装） |
-| macOS Apple Silicon | `Workbench_<version>_macos-aarch64.dmg` + `.app.zip` | Release 工作流 `macos-14`，ad-hoc 签名 |
+| macOS Apple Silicon | `Workbench_<version>_macos-aarch64.dmg` + `.app.zip` | Release 工作流 `macos-15`，ad-hoc 签名 |
 | macOS Intel | `Workbench_<version>_macos-x64.dmg` + `.app.zip` | Release 工作流 `macos-15-intel`，ad-hoc 签名 |
 | 校验 | `SHA256SUMS.txt` | 发布工作流合并各平台校验文件 |
 
@@ -41,7 +41,7 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
 `.github/workflows/release.yml` 由 `v*` 标签触发：
 
 1. **build-windows**：运行类型检查、SDK 与 Rust 测试 → 写入更新源 → `npm run tauri -- build --bundles nsis` → 复制并重命名安装包 → 上传 artifact `release-windows`。
-2. **build-macos**（矩阵 `macos-14` / `macos-15-intel`）：
+2. **build-macos**（矩阵 `macos-15` / `macos-15-intel`）：
    - `npm run tauri -- build --bundles app`；
    - `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict`；
    - 用 `ditto` 打 `.app.zip`；用 `hdiutil` 生成含 `Applications` 快捷方式的 DMG；
@@ -106,7 +106,7 @@ Windows 构建完成后，可用以下方式在真实 Tauri 窗口内跑全链�
 ```powershell
 # 1) 启动构建出的应用：隔离数据目录 + WebView2 远程调试端口
 $env:WORKBENCH_DATA_DIR = 'C:\wb-smoke-data'
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9223'
 $env:WEBVIEW2_USER_DATA_FOLDER = 'C:\wb-smoke-webview'
 Start-Process 'C:\wb-target\release\workbench.exe'
 

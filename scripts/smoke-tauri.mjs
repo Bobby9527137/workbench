@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ENDPOINT = process.env.TAURI_CDP ?? 'http://127.0.0.1:9222';
+const ENDPOINT = process.env.TAURI_CDP ?? 'http://127.0.0.1:9223';
 const DATA_DIR = process.env.WORKBENCH_SMOKE_DATA ?? 'C:\\wb-smoke-data';
 const OUT = 'artifacts';
 const checks = [];
@@ -32,8 +32,8 @@ page.on('console', (message) => {
   if (message.type() === 'error') errors.push(`console: ${message.text()}`);
 });
 
-await page.waitForSelector('.overview-hero', { timeout: 15000 });
-ok('桌面壳层加载（Tauri 运行时）', (await page.locator('.overview-hero').innerText()).includes('TAURI 2 · RUST KERNEL'));
+await page.waitForSelector('.overview-metrics', { timeout: 15000 });
+ok('桌面壳层加载（Tauri 运行时）', (await page.title()) === 'Workbench' && (await page.locator('.overview').innerText()).includes('本地运行'));
 ok('默认浅色冷灰主题', (await page.locator('html').getAttribute('data-wb-theme')) === 'light' && (await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)) === 'rgb(236, 238, 241)', await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor));
 ok('自定义标题栏显示原生窗口控制', await page.locator('.window-controls__btn').count() === 3);
 ok('桌面端不显示浏览器预览标记', (await page.locator('.titlebar__preview').count()) === 0);

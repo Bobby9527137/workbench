@@ -5,7 +5,7 @@
 当前仓库内已构建的安装包：
 
 - 文件：[dist/installers/Workbench_0.1.0_windows-x64-setup.exe](../dist/installers/Workbench_0.1.0_windows-x64-setup.exe)
-- SHA-256：`fd9746737c6c1f9b5ff09924936962fdf55ad36b7095393f99c410a3378efd07`
+- SHA-256：`31de3e96d60ac170f1bb750832868642a25ed92d107016edfab03eae72e6ca5c`
 - 校验文件：[dist/installers/SHA256SUMS.txt](../dist/installers/SHA256SUMS.txt)
 
 > 校验方法（可选，PowerShell）：`Get-FileHash .\Workbench_0.1.0_windows-x64-setup.exe -Algorithm SHA256`，与上方或 `SHA256SUMS.txt` 对比。

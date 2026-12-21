@@ -220,14 +220,14 @@ export function LogsView() {
   return (
     <div className="page logs-page">
       <PageHeader
-        eyebrow="OBSERVABILITY / LOCAL LOGS"
         title="操作日志"
-        meta={
-          <Badge tone="neutral" mono>
-            LOCAL ONLY
-          </Badge>
+        help={
+          <>
+            <strong>本地操作记录</strong>
+            记录壳层、内核模块与插件产生的事件，不上传到任何服务。日志保存在 SQLite 运行时库中，超过 10,000 条时自动裁剪为最近 8,000 条；点击任意行可查看结构化详情。
+          </>
         }
-        description="壳层、内核模块与插件写入的本地操作记录。日志不离开本机，超出 10,000 条时自动裁剪为最近 8,000 条。"
+        helpLabel="关于操作日志"
         actions={
           <>
             <Button
@@ -289,7 +289,7 @@ export function LogsView() {
             </option>
           ))}
         </Select>
-        <span className="logs-toolbar__count wb-mono">{loading ? 'LOADING…' : `${logs.length} ENTRIES`}</span>
+        <span className="logs-toolbar__count wb-mono">{loading ? '读取中…' : `${logs.length} 条`}</span>
       </Card>
 
       <div data-testid="logs-table">
@@ -306,7 +306,6 @@ export function LogsView() {
                 compact
                 icon={<Icon name="search" size={18} />}
                 title="没有符合条件的日志"
-                description="调整级别筛选或搜索关键词后再试。"
                 action={
                   <Button
                     variant="secondary"
@@ -324,15 +323,12 @@ export function LogsView() {
               <EmptyState
                 icon={<Icon name="scroll-text" size={20} />}
                 title={loading ? '正在读取本地日志…' : '还没有操作日志'}
-                description="内核启动、插件激活、输入捕获、任务重试与导出操作都会记录在这里，便于排查问题。"
+                description="内核、插件与任务事件会记录在这里。"
               />
             )
           }
           footer={
-            <>
-              <span>按时间倒序 · 最多显示最近 300 条{hasFilter ? '筛选结果' : ''}</span>
-              <span className="wb-mono">LEVEL {level.toUpperCase()}</span>
-            </>
+            <span>按时间倒序 · 显示最近 {logs.length} 条{hasFilter ? '筛选结果' : ''}</span>
           }
         />
       </div>
@@ -378,9 +374,7 @@ export function LogsView() {
                   <pre className="json-view wb-selectable">{prettyJson(detail.detail)}</pre>
                 </>
               ) : (
-                <Callout tone="neutral" title="无附加详情">
-                  这条日志只包含消息文本，没有结构化 detail 数据。
-                </Callout>
+                <p className="muted-text">无附加详情</p>
               )}
             </div>
           </DialogContent>
@@ -390,7 +384,7 @@ export function LogsView() {
       <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
         <DialogContent
           title="清空全部操作日志？"
-          description="将删除 SQLite 运行时库中的全部日志记录，包括调试、信息、警告与错误日志；JSON 长期数据、输入文件与任务账本不受影响。"
+          description="删除 SQLite 运行时库中的全部日志；JSON 长期数据、输入文件与任务账本不受影响。"
           size="sm"
           footer={
             <>
@@ -403,8 +397,8 @@ export function LogsView() {
             </>
           }
         >
-          <Callout tone="warning" title="清空后会写入一条新的审计记录">
-            在桌面端，内核会在清空完成后记录一条「logs.cleared」事件，方便确认操作发生过。
+          <Callout tone="warning" title="清空后会写入一条审计记录">
+            桌面端会记录一条 logs.cleared 事件。
           </Callout>
         </DialogContent>
       </Dialog>

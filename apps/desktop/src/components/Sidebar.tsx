@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import { Icon, Tooltip, cx } from '@workbench/ui';
+import { HelpTip, Icon, Tooltip, cx } from '@workbench/ui';
 import { CORE_NAV, type CoreNavItem } from '../core/navigation';
 import { useUiStore } from '../state/uiStore';
 
@@ -65,9 +64,7 @@ export function Sidebar() {
   const inputCount = useUiStore((state) => state.inputCount);
   const pendingTaskCount = useUiStore((state) => state.pendingTaskCount);
   const pluginPanels = useUiStore((state) => state.pluginPanels);
-  const plugins = useUiStore((state) => state.plugins);
 
-  const activePlugins = useMemo(() => plugins.filter((plugin) => plugin.status === 'active').length, [plugins]);
   const workspaceItems = CORE_NAV.filter((item) => item.section === 'workspace');
   const runtimeItems = CORE_NAV.filter((item) => item.section === 'runtime');
   const systemItems = CORE_NAV.filter((item) => item.section === 'system');
@@ -89,7 +86,6 @@ export function Sidebar() {
           {!collapsed ? (
             <div className="sidebar__workspace-text">
               <div className="sidebar__workspace-label">本地工作区</div>
-              <div className="sidebar__workspace-sub">LOCAL · NO CLOUD</div>
             </div>
           ) : null}
         </div>
@@ -151,10 +147,7 @@ export function Sidebar() {
                   <span className="sidebar__plugin-hint-icon">
                     <Icon name="plus" size={14} />
                   </span>
-                  <span>
-                    <strong>尚未启用工具插件</strong>
-                    <em>按契约接入后，会出现在这里</em>
-                  </span>
+                  <strong>启用工具插件</strong>
                 </button>
               )
             ) : null}
@@ -199,11 +192,16 @@ export function Sidebar() {
             <span className="sidebar__local-icon">
               <Icon name="shield-check" size={16} />
             </span>
-            <div>
-              <div className="sidebar__local-title">本地优先</div>
-              <div className="sidebar__local-desc">数据只保存在这台设备</div>
-            </div>
-            <span className="sidebar__local-pulse" aria-hidden="true" />
+            <div className="sidebar__local-title">本地模式</div>
+            <HelpTip
+              label="本地模式说明"
+              content={
+                <>
+                  <strong>数据只保存在这台设备</strong>
+                  长期记录与输入是 <code>records/</code>、<code>inbox/</code> 下的可读文件；SQLite 只保存设置、插件状态、任务与日志。没有账号、云同步或遥测。
+                </>
+              }
+            />
           </div>
         ) : null}
         <button
@@ -216,11 +214,6 @@ export function Sidebar() {
           <Icon name={collapsed ? 'panel-left-open' : 'panel-left-close'} size={16} />
           {!collapsed ? <span>收起侧边栏</span> : null}
         </button>
-        {!collapsed ? (
-          <div className="sidebar__meta wb-mono">
-            {activePlugins} ACTIVE PLUGIN{activePlugins === 1 ? '' : 'S'} · KERNEL 0.1
-          </div>
-        ) : null}
       </div>
     </aside>
   );

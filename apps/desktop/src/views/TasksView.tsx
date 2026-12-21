@@ -249,14 +249,19 @@ export function TasksView() {
   return (
     <div className="page tasks-page">
       <PageHeader
-        eyebrow="RUNTIME / TASK LEDGER"
         title="任务队列"
         meta={
           <Badge tone={counts.active > 0 ? 'accent' : 'neutral'} dot={counts.active > 0}>
             {counts.active > 0 ? `${counts.active} 个进行中` : '队列空闲'}
           </Badge>
         }
-        description="内核持久化任务状态、尝试次数与退避时间，前端执行器负责运行、进度上报、AbortController 与到点重新认领。"
+        help={
+          <>
+            <strong>后台任务与重试</strong>
+            并发上限 2，失败后按 1s → 2s → 4s 退避自动重试；内核持久化状态、尝试次数与退避时间，前端执行器负责运行、进度上报与取消。任务处理器是插件运行时里的 JS 闭包，应用重启后未完成任务会被标记为失败，避免幽灵任务。
+          </>
+        }
+        helpLabel="关于任务队列"
         actions={
           <>
             <Button
@@ -282,22 +287,18 @@ export function TasksView() {
         <div className="stat-tile">
           <span className="stat-tile__label">进行中</span>
           <span className="stat-tile__value wb-mono">{counts.active}</span>
-          <span className="stat-tile__hint">排队、执行与等待重试</span>
         </div>
         <div className="stat-tile">
           <span className="stat-tile__label">等待重试</span>
           <span className="stat-tile__value wb-mono">{counts.retryWait}</span>
-          <span className="stat-tile__hint">到期后自动重新认领</span>
         </div>
         <div className="stat-tile">
           <span className="stat-tile__label">已完成</span>
           <span className="stat-tile__value wb-mono">{counts.completed}</span>
-          <span className="stat-tile__hint">进度 100% 且结果已落库</span>
         </div>
         <div className="stat-tile">
           <span className="stat-tile__label">失败 / 取消</span>
           <span className="stat-tile__value wb-mono">{counts.failed}</span>
-          <span className="stat-tile__hint">保留错误信息与尝试记录</span>
         </div>
       </div>
 
@@ -313,10 +314,6 @@ export function TasksView() {
             { value: 'failed', label: `失败/取消 ${counts.failed}` },
           ]}
         />
-        <span className="tasks-toolbar__hint">
-          <Icon name="info" size={14} />
-          并发上限 2 · 自动重试退避 1s → 2s → 4s
-        </span>
       </div>
 
       <div data-testid="tasks-table">
@@ -333,7 +330,7 @@ export function TasksView() {
             <EmptyState
               icon={<Icon name="list-checks" size={20} />}
               title="队列里还没有任务"
-              description="后台任务由插件通过任务 API 提交。启用「底座实验室」并运行一次链路自检，就能看到入队、首次失败、自动重试与完成的完整过程。"
+              description="启用「底座实验室」并运行链路自检，即可看到入队、重试与完成。"
               action={
                 <Button variant="primary" leadingIcon={<Icon name="blocks" size={15} />} onClick={() => setActiveView('plugins')}>
                   前往插件中心
@@ -345,7 +342,6 @@ export function TasksView() {
               compact
               icon={<Icon name="filter" size={18} />}
               title="当前筛选下没有任务"
-              description="切换到「全部」查看其他状态的任务。"
               action={
                 <Button variant="secondary" size="sm" onClick={() => setFilter('all')}>
                   查看全部任务
@@ -356,20 +352,10 @@ export function TasksView() {
         }
         footer={
           <>
-            <span>
-              共 {tasks.length} 条任务 · 当前显示 {filtered.length} 条
-            </span>
-            <span className="wb-mono">MAX CONCURRENCY 2</span>
+            <span>共 {tasks.length} 条 · 显示 {filtered.length} 条</span>
           </>
         }
       />
-      </div>
-
-      <div className="tasks-note">
-        <Icon name="shield-check" size={14} />
-        <span>
-          任务处理器是插件运行时里的 JS 闭包，不会序列化进数据库；应用重启后，未完成任务会被安全标记为失败，避免出现“永远运行中”的幽灵任务。
-        </span>
       </div>
 
       <Dialog

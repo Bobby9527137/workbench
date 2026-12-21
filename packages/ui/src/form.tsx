@@ -3,23 +3,28 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { ChevronDown } from 'lucide-react';
 import { cx } from './utils';
+import { HelpTip } from './HelpTip';
 
 export interface FieldProps {
   label?: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
+  /** 次要解释：显示为字段名旁的小问号 Tooltip。 */
+  help?: ReactNode;
+  helpLabel?: string;
   htmlFor?: string;
   optional?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-export function Field({ label, hint, error, htmlFor, optional, className, children }: FieldProps) {
+export function Field({ label, hint, error, help, helpLabel, htmlFor, optional, className, children }: FieldProps) {
   return (
     <div className={cx('wb-field', className)}>
       {label ? (
         <label className="wb-field__label" htmlFor={htmlFor}>
           <span>{label}</span>
+          {help ? <HelpTip content={help} label={helpLabel ?? (typeof label === 'string' ? `${label}说明` : '字段说明')} /> : null}
           {optional ? <span className="wb-field__optional">可选</span> : null}
         </label>
       ) : null}
@@ -130,18 +135,24 @@ export interface SwitchRowProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: ReactNode;
+  /** 次要解释：显示为开关名旁的小问号 Tooltip，而非常驻描述段落。 */
+  help?: ReactNode;
+  helpLabel?: string;
   description?: ReactNode;
   disabled?: boolean;
 }
 
-export function SwitchRow({ checked, onCheckedChange, label, description, disabled }: SwitchRowProps) {
+export function SwitchRow({ checked, onCheckedChange, label, help, helpLabel, description, disabled }: SwitchRowProps) {
   const id = useId();
   return (
     <div className={cx('wb-switch-row', disabled && 'is-disabled')}>
       <div className="wb-switch-row__text">
-        <label htmlFor={id} className="wb-switch-row__label">
-          {label}
-        </label>
+        <div className="wb-switch-row__label-row">
+          <label htmlFor={id} className="wb-switch-row__label">
+            {label}
+          </label>
+          {help ? <HelpTip content={help} label={helpLabel ?? '开关说明'} /> : null}
+        </div>
         {description ? <p className="wb-switch-row__desc">{description}</p> : null}
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} ariaLabel={typeof label === 'string' ? label : undefined} />

@@ -11,6 +11,7 @@ import {
   DialogContent,
   EmptyState,
   Field,
+  HelpTip,
   Icon,
   IconButton,
   Input,
@@ -314,14 +315,19 @@ export function InputsView() {
         data-testid="file-import-input"
       />
       <PageHeader
-        eyebrow="INPUT LAYER / INBOX"
         title="输入收件箱"
         meta={
           <Badge tone="neutral" icon={<Icon name="shield-check" size={12} />}>
             仅存本机
           </Badge>
         }
-        description="统一承接剪贴板、文件、文本补注与手动录入。这里只负责收件与暂存，不内置任何业务解析。"
+        help={
+          <>
+            <strong>统一输入收件箱</strong>
+            承接剪贴板、文件与文本录入，每条输入保存为 <code>inbox/&lt;id&gt;.json</code>，只负责暂存，不做业务解析。单条上限 2 MB；文本文件读取前 512 KB，二进制文件只记录元数据。
+          </>
+        }
+        helpLabel="关于输入收件箱"
         actions={
           <>
             <Button
@@ -348,13 +354,7 @@ export function InputsView() {
       <div className="inputs-top">
         <Card className="input-composer" padding="none">
           <div className="input-composer__head">
-            <div>
-              <h2 className="input-composer__title">收集任意输入</h2>
-              <p className="input-composer__desc">先收进来，再决定交给哪个插件处理。支持纯文本与文本补注，最多 2 MB。</p>
-            </div>
-            <Badge tone="neutral" mono>
-              TEXT / FILE / CLIPBOARD
-            </Badge>
+            <h2 className="input-composer__title">收集输入</h2>
           </div>
           <form className="input-composer__form" onSubmit={(event) => void handleSubmit(event)}>
             <Field label="标题" optional htmlFor="input-title">
@@ -382,10 +382,6 @@ export function InputsView() {
               />
             </Field>
             <div className="input-composer__actions">
-              <span className="input-composer__tip">
-                <Icon name="info" size={14} />
-                内容只写入本机 inbox/ 目录下的 JSON 文件，不会上传到任何服务。
-              </span>
               <Button
                 type="submit"
                 variant="primary"
@@ -412,10 +408,13 @@ export function InputsView() {
               <span className="input-dropzone__icon">
                 <Icon name="upload" size={21} />
               </span>
-              <h3>{dragActive ? '松开鼠标以导入文件' : '拖入文件，或点击选择'}</h3>
-              <p>
-                文本类文件最多读取前 512 KB 作为预览；二进制文件只记录文件名、大小与类型，不执行、不解析。
-              </p>
+              <div className="input-dropzone__head">
+                <h3>{dragActive ? '松开鼠标以导入文件' : '拖入文件，或点击选择'}</h3>
+                <HelpTip
+                  label="文件导入说明"
+                  content="文本类文件最多读取前 512 KB 内容；二进制文件只记录文件名、大小与类型，不执行、不解析。"
+                />
+              </div>
               <Button
                 variant="secondary"
                 size="sm"
@@ -439,9 +438,10 @@ export function InputsView() {
                   自动监听剪贴板
                 </span>
               }
-              description={
+              helpLabel="自动监听剪贴板说明"
+              help={
                 isDesktop
-                  ? '开启后，复制的新文本会自动进入收件箱（60 秒内相同内容去重）；开启前已有的剪贴板内容不会被采集。'
+                  ? '开启后，复制的新文本会自动进入收件箱，60 秒内相同内容去重；开启前已有的剪贴板内容不会被采集。'
                   : '浏览器预览不会在后台监听剪贴板；请在桌面端使用，或点击「读取剪贴板」手动捕获。'
               }
             />
@@ -452,9 +452,9 @@ export function InputsView() {
       <SectionHeading
         className="inputs-list-heading"
         title="收件箱"
-        description={`${items.length} 条输入 · 最新在前`}
         actions={
           <>
+            <Badge tone="neutral">{items.length} 条</Badge>
             <Button variant="ghost" size="sm" leadingIcon={<Icon name="refresh" size={14} />} onClick={() => void load()}>
               刷新
             </Button>
@@ -476,7 +476,7 @@ export function InputsView() {
           <EmptyState
             icon={<Icon name="inbox" size={20} />}
             title={loading ? '正在读取收件箱…' : '收件箱还是空的'}
-            description="从上方粘贴一段文本、读取系统剪贴板，或把文件拖进来。后续接入的插件可以直接读取这些输入，而不必各自实现采集。"
+            description="从上方录入文本、读取剪贴板或导入文件。"
           />
         </Card>
       ) : (
@@ -622,7 +622,7 @@ export function InputsView() {
           }
         >
           <Callout tone="warning" title="本地数据删除提示">
-            输入项以独立 JSON 文件保存在本机 inbox/ 目录。清空后无法从工作台恢复。
+            输入项是 inbox/ 下的独立 JSON 文件，清空后无法从工作台恢复。
           </Callout>
         </DialogContent>
       </Dialog>

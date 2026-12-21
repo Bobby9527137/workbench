@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogContent,
   EmptyState,
+  HelpTip,
   Icon,
   IconButton,
   Input,
@@ -265,14 +266,19 @@ export function DataView() {
   return (
     <div className="page data-page">
       <PageHeader
-        eyebrow="STORAGE / JSON FILES + SQLITE RUNTIME"
         title="本地数据"
         meta={
           <Badge tone="neutral" mono>
-            FILES + SQLITE v{stats?.schemaVersion ?? 2}
+            JSON + SQLITE v{stats?.schemaVersion ?? 2}
           </Badge>
         }
-        description="长期数据以可读 JSON 文件存放在 records/ 与 inbox/，可直接备份与迁移；SQLite 只保存设置、插件状态、任务与日志等运行时数据。这里可以浏览、检索、导出与清理集合。"
+        help={
+          <>
+            <strong>长期数据与运行时数据分开存放</strong>
+            数据记录以可读 JSON 文件保存在 <code>records/&lt;命名空间&gt;/&lt;集合&gt;/&lt;记录&gt;.json</code>，可直接备份与迁移；SQLite 只保存设置、插件状态、任务与日志等运行时状态。集合详情可查看、检索、导出与清理。
+          </>
+        }
+        helpLabel="关于本地数据存储"
         actions={
           <Button
             variant="secondary"
@@ -319,7 +325,6 @@ export function DataView() {
           <div className="data-collections__head">
             <div>
               <h2>集合</h2>
-              <p>选择要浏览的命名空间</p>
             </div>
             <Badge tone="neutral" mono>
               {stats?.collections.length ?? 0}
@@ -385,11 +390,21 @@ export function DataView() {
                   <div className="data-records__eyebrow wb-mono">
                     {selectedStat.namespace} / {selectedStat.collection}
                   </div>
-                  <h2>{declaration?.title ?? selectedStat.collection}</h2>
-                  <p>
-                    {declaration?.description ??
-                      '该集合由内核或插件通过文件数据总线写入。每条记录是一个 JSON 文件，修改会递增 revision。'}
-                  </p>
+                  <div className="data-records__title-row">
+                    <h2>{declaration?.title ?? selectedStat.collection}</h2>
+                    <HelpTip
+                      label="集合说明"
+                      content={
+                        <>
+                          {declaration?.description ??
+                            '该集合由内核或插件写入，每条记录是一个 JSON 文件，修改会递增 revision。'}
+                          <br />
+                          最多显示最近 200 条{search.trim() ? '匹配' : ''}记录，导出最多收集 {MAX_EXPORT_RECORDS.toLocaleString('zh-CN')} 条。
+                          {declaration?.schema ? ' 该集合已在插件清单中声明字段 schema。' : ''}
+                        </>
+                      }
+                    />
+                  </div>
                   <div className="data-records__badges">
                     <Badge tone="neutral">{selectedRecordsCount} 条记录</Badge>
                     <Badge tone="neutral" mono>
@@ -444,7 +459,7 @@ export function DataView() {
                   }
                   aria-label="搜索集合记录"
                 />
-                <span className="data-records__shown wb-mono">{loadingRecords ? 'LOADING…' : `${records.length} SHOWN`}</span>
+                <span className="data-records__shown wb-mono">{loadingRecords ? '读取中…' : `${records.length} 条`}</span>
               </div>
 
               <div className={`data-table${loadingRecords ? ' is-loading' : ''}`}>
@@ -476,8 +491,8 @@ export function DataView() {
                             title={search.trim() ? '没有匹配的记录' : '集合里还没有记录'}
                             description={
                               search.trim()
-                                ? `没有记录包含「${search.trim()}」。搜索同时匹配记录 ID 与 JSON 内容。`
-                                : '当插件通过 ctx.storage.put 写入数据后，记录会立即出现在这里。'
+                                ? '搜索同时匹配记录 ID 与 JSON 内容。'
+                                : '插件调用 ctx.storage.put 后，记录会出现在这里。'
                             }
                           />
                         </td>
@@ -556,23 +571,21 @@ export function DataView() {
                   </tbody>
                 </table>
               </div>
-              <div className="data-records__foot">
-                <span>
-                  最多显示最近 200 条{search.trim() ? '匹配' : ''}记录；导出最多收集 {MAX_EXPORT_RECORDS.toLocaleString('zh-CN')} 条。
-                </span>
-                {declaration?.schema ? (
+              {declaration?.schema ? (
+                <div className="data-records__foot">
+                  <span />
                   <span className="data-records__schema wb-mono">
                     <Icon name="code-2" size={13} /> schema 已声明
                   </span>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </>
           ) : (
             <Card padding="none">
               <EmptyState
                 icon={<Icon name="database" size={20} />}
                 title={stats ? '选择一个集合开始浏览' : '正在打开本地数据…'}
-                description="数据总线按「命名空间 / 集合 / 记录」组织并落盘为 JSON 文件。插件位于 plugin:<id> 命名空间，只能访问清单中声明的集合。"
+                description="数据按「命名空间 / 集合 / 记录」组织并保存为 JSON 文件。"
               />
             </Card>
           )}

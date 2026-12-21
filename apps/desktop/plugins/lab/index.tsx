@@ -360,10 +360,15 @@ function LabPanel({ ctx }: PanelProps) {
   return (
     <div className="page lab-panel">
       <PageHeader
-        eyebrow={`EXTENSION / ${ctx.pluginId.toUpperCase()}`}
         title="底座实验室"
         meta={<Badge tone="success" dot>运行中</Badge>}
-        description="这是一个示例插件，不是业务工具。它用同一套契约演示权限检查、专属数据集合、事件、任务重试、导出与智能复制如何协同工作。"
+        help={
+          <>
+            <strong>示例插件，不是业务工具</strong>
+            用同一套契约演示权限检查、专属数据集合、事件、任务重试、导出与智能复制如何协同。数据记录写入 <code>records/plugin/workbench.lab/probes/*.json</code>，不进入 SQLite。
+          </>
+        }
+        helpLabel="关于底座实验室"
         actions={
           <Button variant="primary" loading={busy === 'self-check'} leadingIcon={<Icon name="sparkles" size={15} />} onClick={handleSelfCheck}>
             运行链路自检
@@ -373,7 +378,7 @@ function LabPanel({ ctx }: PanelProps) {
 
       {optionalMissing.length > 0 ? (
         <Callout tone="warning" title="部分可选权限未授予" className="lab-callout">
-          未授予：{optionalMissing.map((permission) => permission.title).join('、')}。对应操作会明确返回 permission_denied；可在「插件中心 → 底座实验室 → 权限配置」中重新勾选。
+          未授予：{optionalMissing.map((permission) => permission.title).join('、')}。对应操作会返回 <code>permission_denied</code>。
         </Callout>
       ) : null}
 
@@ -485,7 +490,7 @@ function LabPanel({ ctx }: PanelProps) {
                     compact
                     icon={<Icon name="database" size={18} />}
                     title="还没有探针记录"
-                    description="点击「写入探针」或「运行链路自检」后，记录会写入 SQLite 的 plugin:workbench.lab 命名空间。"
+                    description="点击「写入探针」后，记录会写入 records/ 下的 plugin:workbench.lab/probes JSON 文件。"
                   />
                 }
               />
@@ -493,7 +498,7 @@ function LabPanel({ ctx }: PanelProps) {
           </div>
           <div className="lab-card__foot">
             <Icon name="hard-drive" size={14} />
-            <span>数据通过统一数据总线读写，不直接接触数据库文件；已加载最近 {probes.length} 条。</span>
+            <span>通过统一数据总线读写本地 JSON 文件；已加载最近 {probes.length} 条。</span>
           </div>
         </Card>
 
@@ -519,7 +524,6 @@ function LabPanel({ ctx }: PanelProps) {
                 compact
                 icon={<Icon name="list-checks" size={18} />}
                 title="暂无任务"
-                description="模拟任务首次尝试会故意失败一次，随后自动重试并完成。"
               />
             ) : (
               tasks.map((task) => {

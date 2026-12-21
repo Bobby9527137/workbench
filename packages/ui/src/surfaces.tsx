@@ -2,6 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { AlertTriangle, Info, LoaderCircle, TriangleAlert, XCircle } from 'lucide-react';
 import { cx } from './utils';
 import { Icon } from './Icon';
+import { HelpTip } from './HelpTip';
 
 /* ── Badge ─────────────────────────────────────────────────────────── */
 
@@ -48,19 +49,23 @@ export function Card({ variant = 'default', padding = 'md', interactive = false,
 export interface PageHeaderProps {
   eyebrow?: ReactNode;
   title: ReactNode;
+  /** 次要说明：不再铺在页首，收进标题旁的小问号 Tooltip。 */
+  help?: ReactNode;
+  helpLabel?: string;
   description?: ReactNode;
   actions?: ReactNode;
   meta?: ReactNode;
   className?: string;
 }
 
-export function PageHeader({ eyebrow, title, description, actions, meta, className }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, help, helpLabel, description, actions, meta, className }: PageHeaderProps) {
   return (
     <header className={cx('wb-page-header', className)}>
       <div className="wb-page-header__main">
         {eyebrow ? <div className="wb-eyebrow">{eyebrow}</div> : null}
         <div className="wb-page-header__title-row">
           <h1 className="wb-page-header__title">{title}</h1>
+          {help ? <HelpTip content={help} label={helpLabel ?? '查看页面说明'} /> : null}
           {meta}
         </div>
         {description ? <p className="wb-page-header__desc">{description}</p> : null}
@@ -74,16 +79,22 @@ export function PageHeader({ eyebrow, title, description, actions, meta, classNa
 
 export interface SectionHeadingProps {
   title: ReactNode;
+  /** 次要说明：渲染为标题旁的小问号 Tooltip。 */
+  help?: ReactNode;
+  helpLabel?: string;
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
 }
 
-export function SectionHeading({ title, description, actions, className }: SectionHeadingProps) {
+export function SectionHeading({ title, help, helpLabel, description, actions, className }: SectionHeadingProps) {
   return (
     <div className={cx('wb-section-heading', className)}>
       <div>
-        <h2 className="wb-section-heading__title">{title}</h2>
+        <div className="wb-section-heading__title-row">
+          <h2 className="wb-section-heading__title">{title}</h2>
+          {help ? <HelpTip content={help} label={helpLabel ?? '查看说明'} /> : null}
+        </div>
         {description ? <p className="wb-section-heading__desc">{description}</p> : null}
       </div>
       {actions ? <div className="wb-section-heading__actions">{actions}</div> : null}

@@ -165,35 +165,37 @@
 /* ── 字体 ─────────────────────────────────────────────────────────────── */
 
 :root {
-  --wb-font-sans: 'Inter Variable', 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei UI',
-    'Microsoft YaHei', system-ui, -apple-system, sans-serif;
-  --wb-font-mono: 'JetBrains Mono Variable', 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+  /* 拉丁与数字用 Inter；中文优先系统原生字体（苹方 / 微软雅黑 UI），Noto Sans SC 作跨平台回退。 */
+  --wb-font-sans: 'Inter Variable', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    'Noto Sans SC Variable', system-ui, -apple-system, sans-serif;
+  --wb-font-mono: 'JetBrains Mono Variable', 'SFMono-Regular', 'Cascadia Code', Consolas,
+    'Microsoft YaHei UI', monospace;
 
-  --wb-text-2xs: 10px;
-  --wb-text-xs: 11px;
-  --wb-text-sm: 12px;
-  --wb-text-md: 13px;
-  --wb-text-base: 14px;
-  --wb-text-lg: 16px;
-  --wb-text-xl: 20px;
-  --wb-text-2xl: 26px;
+  --wb-text-2xs: 11px;
+  --wb-text-xs: 12px;
+  --wb-text-sm: 13px;
+  --wb-text-md: 14px;
+  --wb-text-base: 15px;
+  --wb-text-lg: 17px;
+  --wb-text-xl: 21px;
+  --wb-text-2xl: 28px;
   --wb-text-3xl: 34px;
   --wb-text-4xl: 44px;
 
-  --wb-leading-tight: 1.2;
-  --wb-leading-snug: 1.4;
-  --wb-leading-normal: 1.6;
+  --wb-leading-tight: 1.22;
+  --wb-leading-snug: 1.42;
+  --wb-leading-normal: 1.62;
   --wb-leading-relaxed: 1.75;
 
-  --wb-weight-regular: 420;
-  --wb-weight-medium: 520;
+  --wb-weight-regular: 400;
+  --wb-weight-medium: 500;
   --wb-weight-semibold: 600;
   --wb-weight-bold: 700;
 
-  --wb-tracking-tight: -0.025em;
-  --wb-tracking-snug: -0.012em;
-  --wb-tracking-wide: 0.06em;
-  --wb-tracking-wider: 0.12em;
+  --wb-tracking-tight: -0.018em;
+  --wb-tracking-snug: -0.008em;
+  --wb-tracking-wide: 0.04em;
+  --wb-tracking-wider: 0.08em;
 }
 
 /* ── 间距、圆角、层级、动效 ─────────────────────────────────────────── */
