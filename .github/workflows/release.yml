@@ -1,0 +1,178 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  build-windows:
+    name: Build · Windows x64 (NSIS)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:sdk
+      - run: npm run test:rust
+      - name: Configure update feeds
+        shell: pwsh
+        env:
+          GITCODE_REPO: ${{ vars.GITCODE_REPO }}
+        run: node scripts/configure-update-feeds.mjs --github "${{ github.repository }}" --gitcode "$env:GITCODE_REPO"
+      - name: Build Tauri NSIS installer
+        run: npm run tauri -- build --bundles nsis
+      - name: Collect installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force release | Out-Null
+          $installer = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          if (-not $installer) { throw 'NSIS installer not found under target/release/bundle/nsis' }
+          $name = "Workbench_${version}_windows-x64-setup.exe"
+          Copy-Item $installer.FullName "release/$name"
+          $hash = (Get-FileHash "release/$name" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name" | Set-Content release/SHA256SUMS.windows.txt -Encoding ascii
+          Write-Output "Built $name ($($installer.Length) bytes)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build · macOS (${{ matrix.asset_arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            asset_arch: macos-aarch64
+          - runner: macos-15-intel
+            asset_arch: macos-x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:sdk
+      - name: Configure update feeds
+        env:
+          GITCODE_REPO: ${{ vars.GITCODE_REPO }}
+        run: node scripts/configure-update-feeds.mjs --github "${{ github.repository }}" --gitcode "$GITCODE_REPO"
+      - name: Build Tauri app bundle
+        run: npm run tauri -- build --bundles app
+      - name: Ad-hoc sign and package DMG + ZIP
+        env:
+          ASSET_ARCH: ${{ matrix.asset_arch }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          APP="apps/desktop/src-tauri/target/release/bundle/macos/Workbench.app"
+          test -d "$APP"
+          # 没有 Developer ID 证书时使用 ad-hoc 签名；首次启动引导见 docs/install-macos.md。
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          mkdir -p release dmg-stage
+          ditto -c -k --keepParent "$APP" "release/Workbench_${VERSION}_${ASSET_ARCH}.app.zip"
+          rm -rf dmg-stage
+          mkdir -p dmg-stage
+          cp -R "$APP" dmg-stage/
+          ln -s /Applications dmg-stage/Applications
+          hdiutil create -volname "Workbench" -srcfolder dmg-stage -ov -format UDZO "release/Workbench_${VERSION}_${ASSET_ARCH}.dmg"
+          (cd release && shasum -a 256 "Workbench_${VERSION}_${ASSET_ARCH}.app.zip" "Workbench_${VERSION}_${ASSET_ARCH}.dmg" > "SHA256SUMS.${ASSET_ARCH}.txt")
+          ls -lh release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.asset_arch }}
+          path: release/*
+          if-no-files-found: error
+
+  publish-github:
+    name: Publish · GitHub Release
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          pattern: release-*
+          merge-multiple: true
+      - name: Combine checksums
+        run: |
+          set -euo pipefail
+          cd release
+          cat SHA256SUMS.*.txt | sort -k2 > SHA256SUMS.txt
+          rm -f SHA256SUMS.windows.txt SHA256SUMS.macos-*.txt
+          ls -lh
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: release/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-combined
+          path: release/*
+          if-no-files-found: error
+
+  mirror-gitcode:
+    name: Mirror · GitCode Release
+    needs: publish-github
+    runs-on: ubuntu-latest
+    env:
+      GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
+      GITCODE_REPO: ${{ vars.GITCODE_REPO }}
+      GITCODE_REPO_URL: ${{ vars.GITCODE_REPO_URL }}
+      GITCODE_API_BASE: ${{ vars.GITCODE_API_BASE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-combined
+          path: release
+      - name: Check GitCode credentials
+        id: config
+        run: |
+          if [ -z "${GITCODE_TOKEN}" ] || [ -z "${GITCODE_REPO}" ]; then
+            echo "GitCode 凭据未配置（secrets.GITCODE_TOKEN / vars.GITCODE_REPO），跳过镜像。原生 GitHub Release 已发布。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Mirror source tag and main branch to GitCode
+        if: steps.config.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          REPO_URL="${GITCODE_REPO_URL:-https://gitcode.com/${GITCODE_REPO}.git}"
+          AUTH=$(printf 'oauth2:%s' "$GITCODE_TOKEN" | base64 -w0)
+          git -c http.extraHeader="Authorization: Basic ${AUTH}" push --force "${REPO_URL}" \
+            HEAD:refs/heads/main "HEAD:refs/tags/${GITHUB_REF_NAME}"
+      - name: Upload release assets to GitCode
+        if: steps.config.outputs.skip != 'true'
+        run: node scripts/release/publish-gitcode.mjs

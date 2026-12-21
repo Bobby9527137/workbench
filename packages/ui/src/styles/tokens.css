@@ -1,0 +1,261 @@
+/* ==========================================================================
+   Workbench Design Tokens
+   所有壳层页面与插件面板必须只消费这些变量，不直接硬编码颜色、字号与间距。
+   ========================================================================== */
+
+:root[data-wb-theme='dark'] {
+  color-scheme: dark;
+
+  --wb-bg: #100f0d;
+  --wb-bg-elevated: #151411;
+  --wb-surface: #1a1916;
+  --wb-surface-raised: #201e1a;
+  --wb-surface-hover: #24221d;
+  --wb-surface-active: #2c2923;
+  --wb-surface-inset: #13120f;
+  --wb-overlay: rgba(6, 6, 5, 0.72);
+
+  --wb-border: rgba(255, 252, 244, 0.08);
+  --wb-border-strong: rgba(255, 252, 244, 0.15);
+  --wb-border-faint: rgba(255, 252, 244, 0.045);
+
+  --wb-text: #f4f1e9;
+  --wb-text-secondary: #bab5a9;
+  --wb-text-muted: #858074;
+  --wb-text-faint: #625e55;
+  --wb-text-inverse: #14130f;
+
+  --wb-success: #63cf93;
+  --wb-success-soft: rgba(99, 207, 147, 0.13);
+  --wb-success-border: rgba(99, 207, 147, 0.3);
+  --wb-warning: #e7b75a;
+  --wb-warning-soft: rgba(231, 183, 90, 0.13);
+  --wb-warning-border: rgba(231, 183, 90, 0.3);
+  --wb-danger: #f17878;
+  --wb-danger-soft: rgba(241, 120, 120, 0.13);
+  --wb-danger-border: rgba(241, 120, 120, 0.32);
+  --wb-info: #76aaff;
+  --wb-info-soft: rgba(118, 170, 255, 0.13);
+  --wb-info-border: rgba(118, 170, 255, 0.3);
+
+  --wb-grid-line: rgba(255, 252, 244, 0.035);
+  --wb-hover-wash: rgba(255, 252, 244, 0.045);
+  --wb-active-wash: rgba(255, 252, 244, 0.075);
+
+  --wb-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --wb-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --wb-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --wb-shadow-lg: 0 32px 80px -16px rgba(0, 0, 0, 0.72), 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+/* 默认外观：浅色冷灰（低饱和中性灰，不使用暖米色）。 */
+:root,
+:root[data-wb-theme='light'] {
+  color-scheme: light;
+
+  --wb-bg: #eceef1;
+  --wb-bg-elevated: #f4f5f7;
+  --wb-surface: #ffffff;
+  --wb-surface-raised: #ffffff;
+  --wb-surface-hover: #f0f2f5;
+  --wb-surface-active: #e3e7ec;
+  --wb-surface-inset: #f1f3f5;
+  --wb-overlay: rgba(23, 28, 36, 0.38);
+
+  --wb-border: rgba(23, 29, 38, 0.11);
+  --wb-border-strong: rgba(23, 29, 38, 0.2);
+  --wb-border-faint: rgba(23, 29, 38, 0.06);
+
+  --wb-text: #1e2329;
+  --wb-text-secondary: #56606c;
+  --wb-text-muted: #7b8592;
+  --wb-text-faint: #9ca5b0;
+  --wb-text-inverse: #f8fafc;
+
+  --wb-success: #1d8a54;
+  --wb-success-soft: rgba(29, 138, 84, 0.1);
+  --wb-success-border: rgba(29, 138, 84, 0.25);
+  --wb-warning: #9c6b12;
+  --wb-warning-soft: rgba(156, 107, 18, 0.1);
+  --wb-warning-border: rgba(156, 107, 18, 0.25);
+  --wb-danger: #c23d3d;
+  --wb-danger-soft: rgba(194, 61, 61, 0.09);
+  --wb-danger-border: rgba(194, 61, 61, 0.24);
+  --wb-info: #2e63c4;
+  --wb-info-soft: rgba(46, 99, 196, 0.09);
+  --wb-info-border: rgba(46, 99, 196, 0.24);
+
+  --wb-grid-line: rgba(23, 29, 38, 0.045);
+  --wb-hover-wash: rgba(23, 29, 38, 0.04);
+  --wb-active-wash: rgba(23, 29, 38, 0.07);
+
+  --wb-shadow-xs: 0 1px 2px rgba(23, 29, 38, 0.07);
+  --wb-shadow-sm: 0 2px 8px rgba(23, 29, 38, 0.07);
+  --wb-shadow-md: 0 12px 32px -10px rgba(23, 29, 38, 0.2), 0 2px 6px rgba(23, 29, 38, 0.06);
+  --wb-shadow-lg: 0 32px 80px -20px rgba(23, 29, 38, 0.3), 0 8px 24px rgba(23, 29, 38, 0.1);
+}
+
+/* ── 强调色：默认 ember ─────────────────────────────────────────────── */
+
+:root,
+:root[data-wb-accent='ember'] {
+  --wb-accent: #ff6b3d;
+  --wb-accent-hover: #ff8059;
+  --wb-accent-pressed: #e7592f;
+  --wb-accent-ink: #1c0d06;
+}
+
+:root[data-wb-theme='light'][data-wb-accent='ember'],
+:root[data-wb-theme='light']:not([data-wb-accent]) {
+  --wb-accent: #e5532a;
+  --wb-accent-hover: #d2471f;
+  --wb-accent-pressed: #b93c18;
+  --wb-accent-ink: #fff8f4;
+}
+
+:root[data-wb-accent='cobalt'] {
+  --wb-accent: #7aa2ff;
+  --wb-accent-hover: #93b4ff;
+  --wb-accent-pressed: #5f8cf2;
+  --wb-accent-ink: #0a1224;
+}
+
+:root[data-wb-theme='light'][data-wb-accent='cobalt'] {
+  --wb-accent: #3566d6;
+  --wb-accent-hover: #2b57bd;
+  --wb-accent-pressed: #244aa1;
+  --wb-accent-ink: #f6f8ff;
+}
+
+:root[data-wb-accent='moss'] {
+  --wb-accent: #9ccb70;
+  --wb-accent-hover: #b0d98a;
+  --wb-accent-pressed: #84b55a;
+  --wb-accent-ink: #0f180a;
+}
+
+:root[data-wb-theme='light'][data-wb-accent='moss'] {
+  --wb-accent: #3d874c;
+  --wb-accent-hover: #337441;
+  --wb-accent-pressed: #2a6136;
+  --wb-accent-ink: #f5fbf6;
+}
+
+:root[data-wb-accent='iris'] {
+  --wb-accent: #b49bff;
+  --wb-accent-hover: #c4b0ff;
+  --wb-accent-pressed: #9d82f0;
+  --wb-accent-ink: #140d24;
+}
+
+:root[data-wb-theme='light'][data-wb-accent='iris'] {
+  --wb-accent: #6f52d9;
+  --wb-accent-hover: #5f44c2;
+  --wb-accent-pressed: #5138a8;
+  --wb-accent-ink: #f9f6ff;
+}
+
+:root {
+  --wb-accent-soft: color-mix(in srgb, var(--wb-accent) 14%, transparent);
+  --wb-accent-softer: color-mix(in srgb, var(--wb-accent) 8%, transparent);
+  --wb-accent-border: color-mix(in srgb, var(--wb-accent) 34%, transparent);
+  --wb-accent-glow: color-mix(in srgb, var(--wb-accent) 22%, transparent);
+}
+
+/* ── 字体 ─────────────────────────────────────────────────────────────── */
+
+:root {
+  --wb-font-sans: 'Inter Variable', 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --wb-font-mono: 'JetBrains Mono Variable', 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+
+  --wb-text-2xs: 10px;
+  --wb-text-xs: 11px;
+  --wb-text-sm: 12px;
+  --wb-text-md: 13px;
+  --wb-text-base: 14px;
+  --wb-text-lg: 16px;
+  --wb-text-xl: 20px;
+  --wb-text-2xl: 26px;
+  --wb-text-3xl: 34px;
+  --wb-text-4xl: 44px;
+
+  --wb-leading-tight: 1.2;
+  --wb-leading-snug: 1.4;
+  --wb-leading-normal: 1.6;
+  --wb-leading-relaxed: 1.75;
+
+  --wb-weight-regular: 420;
+  --wb-weight-medium: 520;
+  --wb-weight-semibold: 600;
+  --wb-weight-bold: 700;
+
+  --wb-tracking-tight: -0.025em;
+  --wb-tracking-snug: -0.012em;
+  --wb-tracking-wide: 0.06em;
+  --wb-tracking-wider: 0.12em;
+}
+
+/* ── 间距、圆角、层级、动效 ─────────────────────────────────────────── */
+
+:root {
+  --wb-space-0: 0;
+  --wb-space-0-5: 2px;
+  --wb-space-1: 4px;
+  --wb-space-1-5: 6px;
+  --wb-space-2: 8px;
+  --wb-space-2-5: 10px;
+  --wb-space-3: 12px;
+  --wb-space-3-5: 14px;
+  --wb-space-4: 16px;
+  --wb-space-5: 20px;
+  --wb-space-6: 24px;
+  --wb-space-7: 28px;
+  --wb-space-8: 32px;
+  --wb-space-10: 40px;
+  --wb-space-12: 48px;
+  --wb-space-16: 64px;
+
+  --wb-radius-xs: 4px;
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 9px;
+  --wb-radius-lg: 13px;
+  --wb-radius-xl: 18px;
+  --wb-radius-2xl: 24px;
+  --wb-radius-full: 999px;
+
+  --wb-z-base: 0;
+  --wb-z-sticky: 20;
+  --wb-z-titlebar: 40;
+  --wb-z-overlay: 100;
+  --wb-z-modal: 110;
+  --wb-z-toast: 200;
+
+  --wb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --wb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --wb-duration-fast: 110ms;
+  --wb-duration-base: 180ms;
+  --wb-duration-slow: 320ms;
+
+  --wb-titlebar-h: 42px;
+  --wb-sidebar-w: 236px;
+  --wb-sidebar-w-collapsed: 68px;
+  --wb-page-max: 1240px;
+  --wb-control-h-sm: 28px;
+  --wb-control-h-md: 34px;
+  --wb-control-h-lg: 40px;
+  --wb-row-h: 44px;
+  --wb-page-pad-x: var(--wb-space-8);
+  --wb-page-pad-y: var(--wb-space-7);
+  --wb-card-pad: var(--wb-space-5);
+}
+
+:root[data-wb-density='compact'] {
+  --wb-control-h-sm: 26px;
+  --wb-control-h-md: 30px;
+  --wb-control-h-lg: 36px;
+  --wb-row-h: 36px;
+  --wb-page-pad-x: var(--wb-space-6);
+  --wb-page-pad-y: var(--wb-space-5);
+  --wb-card-pad: var(--wb-space-4);
+}

@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Layout primitives for plugin panels (consume design tokens only)
+   ========================================================================== */
+
+.wb-page {
+  width: 100%;
+  max-width: var(--wb-page-max);
+  margin: 0 auto;
+  padding: var(--wb-page-pad-y) var(--wb-page-pad-x) 56px;
+}
+
+.wb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-space-4);
+  min-width: 0;
+}
+
+.wb-stack--tight {
+  gap: var(--wb-space-2-5);
+}
+
+.wb-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wb-space-2-5);
+  min-width: 0;
+}
+
+.wb-row--between {
+  justify-content: space-between;
+}
+
+.wb-row--end {
+  justify-content: flex-end;
+}
+
+.wb-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+  gap: var(--wb-space-4);
+}
+
+.wb-muted {
+  font-size: var(--wb-text-sm);
+  line-height: 1.65;
+  color: var(--wb-text-muted);
+}
+
+.wb-text {
+  font-size: var(--wb-text-md);
+  line-height: 1.65;
+  color: var(--wb-text-secondary);
+}
+
+.wb-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-space-2);
+}
+
+.wb-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-space-3);
+  padding: var(--wb-space-2-5) var(--wb-space-3);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-inset);
+}
+
+.wb-list-item__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.wb-list-item__title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wb-text-md);
+  font-weight: var(--wb-weight-medium);
+  color: var(--wb-text);
+}
+
+.wb-list-item__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--wb-text-xs);
+  color: var(--wb-text-muted);
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN" data-wb-theme="light" data-wb-accent="ember" data-wb-density="comfortable">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="Workbench — 本地优先、插件化的跨平台桌面工作平台底座" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Workbench</title>
+    <script>
+      // 仅缓存外观偏好用于首帧防闪烁；默认浅色冷灰，长期数据在桌面端保存为本地 JSON 文件。
+      try {
+        var theme = localStorage.getItem('workbench.cache.theme');
+        var accent = localStorage.getItem('workbench.cache.accent');
+        var density = localStorage.getItem('workbench.cache.density');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.wbTheme = theme;
+        if (accent) document.documentElement.dataset.wbAccent = accent;
+        if (density) document.documentElement.dataset.wbDensity = density;
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

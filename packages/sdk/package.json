@@ -1,0 +1,31 @@
+{
+  "name": "@workbench/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Workbench 插件契约、清单校验与通用导出/智能复制工具",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "semver": "7.8.6",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/semver": "7.8.0",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "react": ">=18.3.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

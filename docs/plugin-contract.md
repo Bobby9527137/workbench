@@ -1,0 +1,271 @@
+# 插件契约与开发指南
+
+> 契约版本：v0.1 · 内核兼容范围示例：`>=0.1.0 <0.2.0`
+
+插件是 Workbench 接入工具的唯一方式。一个插件包由 **清单（plugin.json）** 与 **入口模块（index.tsx）** 组成，放在 `apps/desktop/plugins/<slug>/`。壳层不包含任何业务工具；插件只能通过清单声明与 `PluginContext` 使用底座能力。
+
+## 1. 创建脚手架
+
+```bash
+npm run plugin:new -- my-tool --name "我的工具" --author "Your Name"
+# 可选：--id workbench.my-tool（默认 workbench.<slug>）
+```
+
+生成内容：
+
+```text
+apps/desktop/plugins/my-tool/
+├─ plugin.json     # 清单：权限、面板、命令、数据集合、导出
+└─ index.tsx       # 默认导出 definePlugin({ panels, commands, activate?, deactivate? })
+```
+
+开发服务器保持运行时，新清单与入口会被 Vite 自动发现。打开「插件中心」→「启用」→ 在权限对话框确认授权，即可从侧栏「工具插件」或命令面板打开。脚手架不会覆盖已存在目录，`npm run check:boundaries` 与 `npm run verify` 可在提交前验证契约。
+
+## 2. 清单字段
+
+```jsonc
+{
+  "id": "workbench.lab",                  // 必填，反向域名式小写标识；全局唯一
+  "name": "底座实验室",                   // 必填，显示名称
+  "version": "0.1.0",                     // 必填，合法 semver
+  "author": "Workbench Core",             // 必填
+  "description": "……",                    // 必填，不超过 400 字符
+  "icon": "flask-conical",                // 可选，必须是 @workbench/ui 图标注册表中的名称
+  "kernel": ">=0.1.0 <0.2.0",             // 必填，semver 范围；不兼容时禁止启用
+  "entry": "index.tsx",                   // v0.1 固定为 index.tsx
+  "permissions": [
+    {
+      "id": "storage",                    // 权限标识
+      "title": "专属数据集合",            // 权限对话框显示名
+      "description": "……",               // 为什么需要
+      "required": true                    // 可选；true 时启用时锁定勾选
+    }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "console",                  // 插件内唯一，kebab-case
+        "title": "底座实验室",
+        "description": "……",
+        "icon": "flask-conical",
+        "area": "main",                  // v0.1 仅支持 main
+        "order": 100
+      }
+    ],
+    "commands": [
+      {
+        "id": "self-check",               // 插件内唯一，kebab-case
+        "title": "运行底座自检",
+        "description": "……",
+        "icon": "sparkles",
+        "keywords": ["自检", "诊断"]
+      }
+    ],
+    "data": [
+      {
+        "collection": "probes",           // 集合白名单，小写字母/数字/_/-
+        "title": "自检探针",
+        "description": "……",
+        "schema": {                       // 字段约定（JSON Schema 子集，用于文档与数据页展示）
+          "type": "object",
+          "required": ["note", "createdBy"],
+          "properties": {
+            "note": { "type": "string" },
+            "createdBy": { "type": "string" },
+            "sequence": { "type": "integer" }
+          }
+        }
+      }
+    ],
+    "exports": [
+      {
+        "id": "report",                   // 导出声明
+        "title": "底座自检报告",
+        "format": "md",                   // md / csv / tsv / json / xlsx / txt / html
+        "description": "……"
+      }
+    ]
+  }
+}
+```
+
+### 校验规则（`parseManifest`）
+
+- 顶层未知贡献点（不在 panels / commands / data / exports 中）会被拒绝。
+- 重复的面板 / 命令 / 数据集合 / 导出 ID 会被拒绝。
+- 权限 ID 不能重复；每个权限必须有 `title` 与 `description`。
+- `entry` 必须是 `index.tsx`；`kernel` 必须是合法 semver 范围。
+- 内核版本兼容性由 `isKernelCompatible` 使用 `semver.satisfies` 判断。
+
+## 3. 模块入口
+
+```tsx
+import { definePlugin, type PanelProps } from '@workbench/sdk';
+
+function ConsolePanel({ ctx }: PanelProps) {
+  // 只能通过 ctx 使用能力；组件从 @workbench/ui 引入
+  return <div className="wb-page wb-stack">…</div>;
+}
+
+export default definePlugin({
+  panels: {
+    console: ConsolePanel,               // key 必须与清单 panels[].id 一致
+  },
+  commands: {
+    'self-check': async (ctx) => {       // key 必须与清单 commands[].id 一致
+      await ctx.storage.put('probes', null, { note: '来自命令面板', createdBy: 'palette-command' });
+      ctx.events.emit('self-check', { at: new Date().toISOString() });
+      ctx.navigation.openPanel('console');
+      ctx.notifications.toast({ title: '自检已启动', tone: 'success' });
+    },
+  },
+  activate(ctx) {
+    // 可选：插件被激活时调用；可返回清理函数
+    return () => { /* 可选的同步清理 */ };
+  },
+  deactivate(ctx) {
+    // 可选：停用前调用
+  },
+});
+```
+
+### 激活前检查
+
+运行时在调用 `activate` 前会验证清单声明的每个面板与命令在模块中都有对应实现；缺少实现时触发的错误会写入日志并使插件进入 `error` 状态，而不会被部分装载。
+
+### 生命周期与清理
+
+1. `enable(id, permissions)` → 权限规范化 → 持久化启用 → 动态加载模块 → 校验导出 → 构建上下文 → 注册贡献 → `activate(ctx)`。
+2. `activate` 返回的函数、`ctx.events.on` 返回的取消订阅函数，会在停用时**逆序**执行，随后调用 `deactivate(ctx)`。
+3. 面板组件卸载时会自动清理 React 副作用；但 `ctx.events.on` 的订阅仍应通过返回的取消函数或依赖 `activate` 清理。
+4. 停用不会删除插件数据、权限记录或设置；重新启用后数据仍在。若当前视图是被停用插件的面板，壳层自动回到概览。
+
+## 4. 权限
+
+| 权限 ID | 解锁能力 | 典型声明 |
+| --- | --- | --- |
+| `storage` | `ctx.storage` 读写已声明的数据集合 | 必需 |
+| `tasks` | `ctx.tasks.run/list/cancel` | 必需 |
+| `export` | `ctx.export.save` 写入本机导出目录 | 必需或可选 |
+| `clipboard` | `ctx.export.copy` 写入系统剪贴板 | 可选 |
+| `events` | `ctx.events.emit/on` 插件事件总线 | 可选 |
+
+- 启用插件时弹出权限对话框：必需权限锁定勾选；可选权限默认勾选、可取消。首次启用后可在「插件中心 → 详情 → 权限配置」中调整并保存。
+- 运行中的插件立即感知授权变化：新增权限立即可用，撤销的权限在下次调用时抛出 `permission_denied`。
+- 插件清单如果声明了自定义权限 ID，运行时同样按 ID 检查，但内置能力只识别上表 ID。建议统一使用上表 ID 以便用户理解。
+
+## 5. PluginContext API
+
+```ts
+interface PluginContext {
+  readonly pluginId: string;
+  readonly manifest: PluginManifest;
+  readonly kernelVersion: string;
+  hasPermission(permissionId: string): boolean;
+
+  storage: {
+    list(collection, options?: { limit?: number; offset?: number; search?: string }): Promise<DataRecord[]>;
+    get(collection, id): Promise<DataRecord | null>;
+    put(collection, id: string | null, data: JsonValue): Promise<DataRecord>;
+    delete(collection, id): Promise<boolean>;
+    clear(collection): Promise<number>;
+  };
+
+  tasks: {
+    run(options: {
+      title: string;
+      maxAttempts?: number;               // 1–5，默认 3
+      payload?: JsonValue;
+      handler: (helpers: {
+        attempt: number;                  // 从 1 开始
+        maxAttempts: number;
+        signal: AbortSignal;              // 取消时触发；处理器应响应
+        report: (progress: number, message?: string) => Promise<void>;
+      }) => Promise<JsonValue | void>;
+    }): Promise<string>;                  // 返回任务 ID
+    list(): Promise<Task[]>;              // 仅当前插件任务
+    cancel(taskId: string): Promise<void>;
+  };
+
+  events: {
+    emit(event: string, payload?: JsonValue): void;      // 实际频道：plugin:<id>:<event>
+    on(event: string, handler: (payload: JsonValue | undefined) => void): () => void;
+  };
+
+  export: {
+    save(request: { filename; format; content; encoding?: 'utf8' | 'base64' }): Promise<ExportResult>;
+    copy(text: string, options?: { mode?: 'plain' | 'markdown' | 'single-line' | 'table' }): Promise<void>;
+  };
+
+  notifications: { toast(input: { title; description?; tone?; duration? }): void };
+  logger: {
+    debug/info/warn/error(event: string, message: string, detail?: JsonValue): void;
+  };
+  navigation: { openPanel(panelId: string): void };
+}
+```
+
+### 数据隔离
+
+- 命名空间固定为 `plugin:<pluginId>`，插件不能传入任意命名空间。
+- `ctx.storage.*` 的 `collection` 必须出现在清单 `contributes.data[].collection` 中，否则抛出 `collection_not_declared`。
+- 运行时封装保证插件拿不到 `bridge.invoke` 或数据库连接，只能通过上下文访问数据。
+
+### 任务处理器约定
+
+- 处理器是一个 JS 闭包，**不会**序列化保存。应用重启或插件停用后，账本里遗留的未完成任务会被安全标记为失败，处理器不可恢复。
+- 在可重试任务中抛出普通错误即可触发自动重试；收到 `helpers.signal.aborted` 时应尽快停止工作并退出。
+- 每次重试 `attempt` 递增；可据此实现“首次故意失败”的示例（见 `plugins/lab/index.tsx`）。
+- 进度值夹取在 0–1 之间；`message` 只保留前 300 字符。
+
+### 事件
+
+- 频道自动加前缀 `plugin:<pluginId>:`，不同插件互不串扰。
+- 插件不能监听壳层事件（如 `tasks:changed`）；这些事件只供壳层页面使用。
+
+## 6. 设计系统约束
+
+插件面板必须使用 `@workbench/ui` 的组件与 token 类，不得：
+
+- 从 `@tauri-apps/*`、壳层内部模块（`@/...`、`../../src/...`）导入；
+- 导入 `react` / `react-dom` / `@workbench/ui` / `@workbench/sdk` 之外的裸包；
+- 自带 `.css` / `.scss` / `.less` 文件；
+- 在源码中写死 hex / rgb / hsl 颜色，或使用内联 `style={{ ... }}` 对象。
+
+`npm run check:boundaries` 会扫描每个插件包并报告违规。可直接使用的布局原语包括 `wb-page`、`wb-stack`、`wb-row`、`wb-grid-2`、`wb-list`、`wb-list-item`、`wb-muted`、`wb-text`。
+
+## 7. 导出与智能复制
+
+```ts
+const table = {
+  columns: [{ key: 'title', label: '标题' }],
+  rows: items.map((item) => ({ title: item.title })),
+};
+const content = buildMarkdownDocument({
+  title: '报告',
+  summary: '生成时间：……',
+  table,
+  footer: '由插件通过统一导出层生成。',
+});
+const file = await ctx.export.save({ filename: 'my-report', format: 'md', content });
+// file.path 位于本机数据目录 exports/ 下
+
+await ctx.export.copy('| 名称 | 数量 |\n| --- | --- |\n| A | 2 |', { mode: 'table' });
+// 剪贴板得到 TSV：名称\t数量\nA\t2
+```
+
+- `filename` 可以不含扩展名，内核按 `format` 追加并自动处理重名。
+- 二进制格式（xlsx）由 `tableToXlsxBase64` 生成 base64，再以 `encoding: 'base64'` 交给内核。
+
+## 8. 示例与测试
+
+- 完整参考实现：`apps/desktop/plugins/lab/`（清单 + 面板 + 命令 + 故意首次失败的任务）。
+- 脚手架模板：`scripts/create-plugin.mjs`。
+- 校验清单与导出工具的单元测试：`packages/sdk/tests/sdk.test.ts`。
+- 端到端链路测试（启用、授权、调整权限、任务重试、数据、导出、停用与恢复）：`tests/e2e/workbench.spec.ts`。
+
+## 9. 兼容性与演进
+
+- 当前运行时版本 `0.1.0`；插件通过 `kernel` 范围声明兼容性。内核升级时先扩展运行时以同时支持新旧契约，再收紧范围。
+- 新增贡献点、权限或上下文方法属于契约变更：需要同步更新 `packages/sdk/src/contracts.ts`、`runtime.ts`、`apps/desktop/src/core/pluginRuntime.ts`、本文件与模板。
+- 外部插件包（独立分发、运行时安装）尚未实现；接口设计已把清单、模块与上下文解耦，后续可在保持清单形状不变的前提下替换模块加载与隔离方式。

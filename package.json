@@ -1,0 +1,35 @@
+{
+  "name": "workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workbench — 本地优先、插件化的跨平台桌面工作平台底座",
+  "workspaces": [
+    "apps/desktop",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @workbench/desktop",
+    "build:web": "npm run build -w @workbench/desktop",
+    "preview:web": "npm run preview -w @workbench/desktop",
+    "tauri": "node scripts/run-tauri.mjs",
+    "desktop:dev": "node scripts/run-tauri.mjs dev",
+    "desktop:build": "node scripts/run-tauri.mjs build --bundles nsis",
+    "typecheck": "npm run typecheck -w @workbench/desktop && npm run typecheck -w @workbench/sdk",
+    "test:sdk": "npm run test -w @workbench/sdk",
+    "cargo": "node scripts/run-cargo.mjs",
+    "test:rust": "node scripts/run-cargo.mjs test --manifest-path apps/desktop/src-tauri/Cargo.toml",
+    "test:e2e": "playwright test",
+    "test": "npm run test:sdk && npm run test:rust && npm run test:e2e",
+    "plugin:new": "node scripts/create-plugin.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "verify": "npm run typecheck && npm run check:boundaries && npm run test:sdk"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
