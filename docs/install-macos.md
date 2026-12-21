@@ -1,6 +1,6 @@
 # macOS 安装与首次启动
 
-适用产物已在 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) 发布：
+适用产物已在 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) 与 [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0) 双源发布：
 
 | 设备 | 下载文件 |
 | --- | --- |

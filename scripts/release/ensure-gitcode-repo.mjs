@@ -9,9 +9,10 @@
  *   GITCODE_REPO_DESCRIPTION
  *   GITCODE_DEFAULT_BRANCH  默认 main
  *
+ * 创建接口：
+ *   - 个人命名空间（owner 与当前令牌用户一致）：POST /api/v5/user/repos（已在 Keen-neeK 实测成功）；
+ *   - 其他命名空间 / 组织：POST /api/v5/orgs/:owner/repos（见 OpenAPI 文档）。
  * 文档：https://docs.gitcode.com/docs/apis/post-api-v-5-orgs-org-repos
- * 注意：GitCode 创建仓库接口以组织 / 命名空间路径为 :org；个人账号通常使用自己的
- * 命名空间 path 作为 :org。若令牌无权在该命名空间建库，脚本会输出服务端错误并以非零退出。
  */
 
 const token = process.env.GITCODE_TOKEN?.trim();
@@ -56,7 +57,13 @@ async function request(path, init = {}) {
 
 const existing = await request(`/repos/${repo}`);
 if (existing.response.ok) {
-  const visibility = existing.payload?.public === 1 ? '公开' : existing.payload?.public === 0 ? '私有' : '未知可见性';
+  const rawPublic = existing.payload?.public;
+  const visibility =
+    rawPublic === 1 || rawPublic === true || existing.payload?.private === false || existing.payload?.private === 0
+      ? '公开'
+      : rawPublic === 0 || rawPublic === false
+        ? '私有'
+        : '未知可见性';
   console.log(`GitCode 仓库已存在：${repo}（${visibility}）`);
   process.exit(0);
 }
@@ -65,20 +72,41 @@ if (existing.response.status !== 404) {
   console.log(`读取 GitCode 仓库返回 ${existing.response.status}，尝试创建：${JSON.stringify(existing.payload).slice(0, 180)}`);
 }
 
-const created = await request(`/orgs/${encodeURIComponent(owner)}/repos`, {
+const me = await request('/user');
+const currentLogin = me.response.ok ? me.payload?.login ?? me.payload?.username ?? '' : '';
+const isPersonal = currentLogin && currentLogin.toLowerCase() === owner.toLowerCase();
+const createPath = isPersonal
+  ? '/user/repos'
+  : `/orgs/${encodeURIComponent(owner)}/repos`;
+const payload = isPersonal
+  ? {
+      name,
+      path: name,
+      description,
+      private: false,
+      public: 1,
+      auto_init: false,
+      has_issues: true,
+      has_wiki: false,
+      can_comment: true,
+      default_branch: defaultBranch,
+      repository_type: 'code',
+    }
+  : {
+      name,
+      path: name,
+      description,
+      public: 1,
+      auto_init: false,
+      default_branch: defaultBranch,
+      has_issues: true,
+      has_wiki: false,
+      can_comment: true,
+      repository_type: 'code',
+    };
+const created = await request(createPath, {
   method: 'POST',
-  body: JSON.stringify({
-    name,
-    path: name,
-    description,
-    public: 1,
-    auto_init: false,
-    default_branch: defaultBranch,
-    has_issues: true,
-    has_wiki: false,
-    can_comment: true,
-    repository_type: 'code',
-  }),
+  body: JSON.stringify(payload),
 });
 if (created.response.ok) {
   const info = created.payload ?? {};
@@ -90,7 +118,7 @@ if (created.response.status === 409) {
   process.exit(0);
 }
 console.error(
-  `GitCode 建库失败（${created.response.status}）：${
+  `GitCode 建库失败（${created.response.status}，${createPath}）：${
     typeof created.payload === 'string' ? created.payload.slice(0, 300) : JSON.stringify(created.payload).slice(0, 300)
   }`,
 );

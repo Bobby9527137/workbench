@@ -53,24 +53,25 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
 
 | 类型 | 名称 | 说明 |
 | --- | --- | --- |
-| Variable | `GITCODE_REPO` | GitCode 仓库 `owner/repo`；配置后构建会同时写入 GitCode 更新源 |
+| Variable | `GITCODE_REPO` | GitCode 仓库 `owner/repo`；配置后构建会同时写入 GitCode 更新源，当前为 `Keen-neeK/workbench` |
 | Variable | `GITCODE_REPO_URL` | 可选；GitCode 仓库克隆地址，默认 `https://gitcode.com/<GITCODE_REPO>.git` |
 | Variable | `GITCODE_API_BASE` | 可选；GitCode API 基址，默认 `https://api.gitcode.com/api/v5` |
 | Secret | `GITCODE_TOKEN` | 对 GitCode 仓库有写权限的访问令牌 |
 
 ### 4.2 GitCode 说明与手动兜底
 
-- API 依据 [GitCode OpenAPI v5 文档](https://docs.gitcode.com/docs/apis/) 实现：
-  - 建库：`POST /api/v5/orgs/:owner/repos`（`public: 1`；`GITCODE_REPO` 的 owner 为个人命名空间 path 或组织 path）；
-  - 创建 Release：`POST /api/v5/repos/:owner/:repo/releases`；
-  - 上传附件：`GET /api/v5/repos/:owner/:repo/releases/:tag/upload_url?file_name=...` 取得地址和 headers，再 `PUT` 文件本体（脚本已按此实现，不再使用 multipart 上传）。
-- 当前 v0.1.0 发布的 `mirror-gitcode` 因未配置 `GITCODE_TOKEN` / `GITCODE_REPO` 被跳过，GitCode 仓库与 Release 尚未创建。
-- 启用步骤：在 GitHub 仓库 Variables 设置 `GITCODE_REPO=<owner>/<repo>`（可选 `GITCODE_API_BASE`、`GITCODE_REPO_URL`、`GITCODE_DEFAULT_BRANCH`），在 Secrets 设置 `GITCODE_TOKEN`。由于 v0.1.0 标签对应的发布运行已结束，建议在配置后推送新的版本标签（如 `v0.1.1`）触发完整流程；也可在本地运行：
+- API 依据 [GitCode OpenAPI v5 文档](https://docs.gitcode.com/docs/apis/) 实现并已实测：
+  - 建库：个人命名空间用 `POST /api/v5/user/repos`（`private: false` / `public: 1`，已在 `Keen-neeK/workbench` 实测）；组织命名空间用 `POST /api/v5/orgs/:owner/repos`。
+  - 创建 Release：`POST /api/v5/repos/:owner/:repo/releases`。
+  - 上传附件：`GET /api/v5/repos/:owner/:repo/releases/:tag/upload_url?file_name=...` 取得地址和 headers，再 `PUT` 文件本体（脚本按此实现，不使用 multipart 上传）。
+- **v0.1.0 已完成 GitCode 公开仓库与 Release 镜像**：仓库 <https://gitcode.com/Keen-neeK/workbench>，Release <https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0>，已上传 Windows 安装包、macOS arm64/x64 的 DMG 与 ZIP、`SHA256SUMS.txt`；GitHub 仓库的 `GITCODE_TOKEN` secret 与 `GITCODE_REPO=Keen-neeK/workbench` variable 已配置，后续标签发布由 `mirror-gitcode` 自动完成建库、源码镜像与附件上传。
+- 源码镜像通道：GitHub Actions 使用 HTTPS `Authorization: Basic base64("oauth2:<token>")`（已在本地验证 `git ls-remote` 成功）；本地维护也可通过默认工作空间的 `.ssh-gitcode/id_ed25519`（`git@gitcode.com:Keen-neeK/workbench.git`）推送 `main` 与标签。
+- 手动兜底命令（附件先放在 `release/`）：
   ```bash
-  GITCODE_TOKEN=... GITCODE_REPO=<owner>/workbench node scripts/release/ensure-gitcode-repo.mjs
-  GITCODE_TOKEN=... GITCODE_REPO=<owner>/workbench node scripts/release/publish-gitcode.mjs
+  GITCODE_TOKEN=... GITCODE_REPO=Keen-neeK/workbench node scripts/release/ensure-gitcode-repo.mjs
+  GITCODE_TOKEN=... GITCODE_REPO=Keen-neeK/workbench GITCODE_REF=v0.1.0 \
+    GITCODE_RELEASE_DIR=release node scripts/release/publish-gitcode.mjs
   ```
-  （上传前先把发布附件放在 `release/`；仓库源码镜像可通过 `git push` 完成。）
 - 若所用 GitCode 企业实例的接口路径或命名空间规则不同，脚本的错误信息会包含服务端响应；可在 GitCode 页面手动创建同名公开仓库与 Release 并上传 GitHub Release 的附件作为兜底。
 
 ## 5. 更新源配置
@@ -134,7 +135,8 @@ node scripts/smoke-tauri.mjs
   - `Workbench_0.1.0_macos-x64.dmg` / `.app.zip`
   - `SHA256SUMS.txt`
 - CI：`Web`（typecheck / 边界 / SDK / E2E / build）与 `Rust kernel` 均通过。
-- 发布工作流三个构建 job 均成功；`Mirror · GitCode Release` 因未配置 `GITCODE_TOKEN` / `GITCODE_REPO` 自动跳过（未向 GitCode 建库或上传）。
+- 发布工作流三个构建 job 均成功；GitCode 镜像在初次自动运行时因凭据未配置而跳过，随后已用相同脚本完成补发：公开仓库 `Keen-neeK/workbench`、`main` 与 `v0.1.0` 标签、GitCode Release 及 6 个附件（4 个安装/应用包 + 校验文件 + 校验清单；另含平台自动生成的 4 个源码归档）。GitHub `/user` 返回 200，附件 SHA-256 与 GitHub Release 一致。
+- GitHub Actions 已配置 `GITCODE_TOKEN` secret 与 `GITCODE_REPO` variable；HTTPS git 的 `oauth2:<token>` Basic 认证、SSH 部署密钥（`default-workspace/.ssh-gitcode/id_ed25519`）均已验证可用，后续标签发布将自动镜像。
 
 ## 8. 签名与后续
 
