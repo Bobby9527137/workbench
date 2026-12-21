@@ -2,6 +2,10 @@
 
 本地优先、插件化、跨 macOS / Windows 的桌面工作平台**底座**。它本身不内置任何具体业务工具——把壳层、统一设计系统、插件运行时、本地数据总线、输入层、模板导出、任务与日志收拢成一套可复用契约，让后续工具通过清单接入，而不是各自造界面、各自存数据。
 
+- **公开仓库**：[github.com/Bobby9527137/workbench](https://github.com/Bobby9527137/workbench)
+- **v0.1.0 安装包**：[GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0)（Windows NSIS、macOS Apple Silicon / Intel 的 DMG 与 ZIP 均已构建发布）
+- 默认外观：**浅色冷灰** + 浅灰底应用图标；长期数据为本地 JSON 文件，SQLite 仅保存运行时状态。
+
 ![Workbench 默认浅色冷灰外观](docs/screenshots/overview-light.png)
 
 > 默认外观为**浅色冷灰**（浅灰底 + 中性灰层级 + 余烬强调色），应用图标同步改为浅灰底。以上与下方截图均来自真实 Tauri 2 桌面构建（Windows x64，自定义标题栏与 Rust 内核，非浏览器模拟）；深色主题截图见 [docs/screenshots/overview-dark.png](docs/screenshots/overview-dark.png)。

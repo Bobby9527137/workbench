@@ -1,13 +1,14 @@
 # macOS 安装与首次启动
 
-适用产物（由 `.github/workflows/release.yml` 在 macOS runner 上构建）：
+适用产物已在 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) 发布：
 
 | 设备 | 下载文件 |
 | --- | --- |
-| Apple Silicon（M 系列） | `Workbench_<version>_macos-aarch64.dmg` 或 `.app.zip` |
-| Intel Mac | `Workbench_<version>_macos-x64.dmg` 或 `.app.zip` |
+| Apple Silicon（M 系列） | `Workbench_0.1.0_macos-aarch64.dmg` 或 `Workbench_0.1.0_macos-aarch64.app.zip` |
+| Intel Mac | `Workbench_0.1.0_macos-x64.dmg` 或 `Workbench_0.1.0_macos-x64.app.zip` |
+| 校验 | `SHA256SUMS.txt` |
 
-> 当前仓库的 Windows 环境无法本地构建 / 实机验证 macOS 包；macOS 产物通过发布工作流在 `macos-15`（arm64）与 `macos-15-intel`（x64）上构建，并执行 ad-hoc 签名与 `codesign --verify --deep --strict`。下载后请按本文走查首次启动。
+> 当前仓库的 Windows 环境无法本地构建 / 实机验证 macOS 包；v0.1.0 的 macOS 产物已通过 `.github/workflows/release.yml` 在 `macos-15`（arm64）与 `macos-15-intel`（x64）runner 上构建成功，并完成 ad-hoc 签名与 `codesign --verify --deep --strict`、打包 DMG / ZIP 并发布。下载后请按本文走查首次启动。
 
 ## 为什么需要首次启动引导
 

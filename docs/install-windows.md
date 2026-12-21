@@ -2,6 +2,8 @@
 
 适用产物：`Workbench_0.1.0_windows-x64-setup.exe`（NSIS，当前用户安装，无需管理员权限）。
 
+Windows 安装包已发布到 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0)，也可直接使用仓库内本地构建的安装包：
+
 当前仓库内已构建的安装包：
 
 - 文件：[dist/installers/Workbench_0.1.0_windows-x64-setup.exe](../dist/installers/Workbench_0.1.0_windows-x64-setup.exe)

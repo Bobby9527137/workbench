@@ -116,6 +116,17 @@ node scripts/smoke-tauri.mjs
 
 本次验收结果：`34/34 项通过`，详见 `artifacts/tauri-smoke.log`。
 
+### 已执行记录（v0.1.0）
+
+- 公开仓库：<https://github.com/Bobby9527137/workbench>；标签 `v0.1.0` 对应的可构建提交已通过 GitHub Actions 完成发布。
+- GitHub Release：<https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0>，附件包含：
+  - `Workbench_0.1.0_windows-x64-setup.exe`
+  - `Workbench_0.1.0_macos-aarch64.dmg` / `.app.zip`
+  - `Workbench_0.1.0_macos-x64.dmg` / `.app.zip`
+  - `SHA256SUMS.txt`
+- CI：`Web`（typecheck / 边界 / SDK / E2E / build）与 `Rust kernel` 均通过。
+- 发布工作流三个构建 job 均成功；`Mirror · GitCode Release` 因未配置 `GITCODE_TOKEN` / `GITCODE_REPO` 自动跳过（未向 GitCode 建库或上传）。
+
 ## 8. 签名与后续
 
 - **Windows**：当前安装包未做 Authenticode 签名；SmartScreen 可能提示。后续可配置代码签名证书并对 `workbench.exe` 与安装包签名，同时在工作流中设置 `TAURI_SIGNING_PRIVATE_KEY` 等更新签名变量。
