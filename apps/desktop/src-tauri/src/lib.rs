@@ -11,7 +11,7 @@ mod tests;
 use tauri::Manager;
 
 use crate::kernel::{
-    clipboard_watch, data, exports, inputs, logs, plugins, settings, system, tasks, update, window,
+    clipboard_watch, data, exports, inputs, logs, network, plugins, settings, system, tasks, update, window,
 };
 use crate::state::AppState;
 
@@ -54,6 +54,10 @@ pub fn run() {
             plugins::plugins_list,
             plugins::plugin_set_enabled,
             plugins::plugin_set_permissions,
+            network::network_secret_status,
+            network::network_secret_set,
+            network::network_secret_clear,
+            network::network_request,
             data::data_put,
             data::data_get,
             data::data_list,

@@ -9,7 +9,11 @@ import {
   type ExportRequest,
   type ExportResult,
   type JsonValue,
+  type NetworkProvider,
+  type NetworkRequest,
+  type NetworkSecretStatus,
   type PluginContext,
+  type PluginExample,
   type PluginManifest,
   type PluginModule,
   type PluginPermissionDeclaration,
@@ -18,7 +22,7 @@ import {
   type Task,
 } from '@workbench/sdk';
 import { toast } from '@workbench/ui';
-import { discoveredPackages, type DiscoveredPackage } from '../lib/pluginRegistry';
+import { discoveredPackages, type DiscoveredPackage } from '@/lib/pluginRegistry';
 import { BridgeError, describeError, getBackend } from '../lib/bridge';
 import { useUiStore } from '../state/uiStore';
 import type { PluginViewEntry, RuntimePanel, RuntimePluginCommand } from './appTypes';
@@ -81,6 +85,8 @@ class PluginRuntime {
   private states = new Map<string, PluginState>();
   private statuses = new Map<string, RuntimeStatus>();
   private active = new Map<string, ActiveEntry>();
+  private examples = new Map<string, Map<string, PluginExample[]>>();
+  private lastRandomPick = new Map<string, string>();
   private initialized = false;
 
   async init(): Promise<void> {
@@ -314,7 +320,38 @@ class PluginRuntime {
     }
     this.runCleanups(entry.cleanups);
     this.active.delete(pluginId);
+    this.examples.delete(pluginId);
+    this.lastRandomPick.delete(pluginId);
     this.publishContributions();
+  }
+
+  /**
+   * 宿主统一“随机实例”入口：从当前面板已注册的示例里随机挑一个并执行。
+   * 连续点击会尽量避开上一条；结果只返回标题与提示，供宿主提示用户。
+   */
+  async runRandomExample(pluginId: string, owner: string): Promise<{ title: string; hint?: string }> {
+    const map = this.examples.get(pluginId);
+    if (!map) throw new BridgeError('not_found', '当前面板还没有注册随机实例');
+    const scoped = map.get(owner);
+    const pool = scoped && scoped.length > 0 ? scoped : Array.from(map.values()).find((list) => list.length > 0) ?? [];
+    if (pool.length === 0) throw new BridgeError('not_found', '当前面板还没有注册随机实例');
+    const last = this.lastRandomPick.get(pluginId);
+    let candidates = pool;
+    if (pool.length > 1) {
+      const keyed = pool.map((example) => `${owner}:${example.id}`);
+      const filtered = pool.filter((_, index) => keyed[index] !== last);
+      if (filtered.length > 0) candidates = filtered;
+    }
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!picked) throw new BridgeError('not_found', '当前面板还没有注册随机实例');
+    this.lastRandomPick.set(pluginId, `${owner}:${picked.id}`);
+    await picked.apply();
+    return { title: picked.title, hint: picked.hint };
+  }
+
+  /** 当前面板可用的示例标题，供宿主按钮给出一句提示。 */
+  listExampleTitles(pluginId: string, owner: string): string[] {
+    return (this.examples.get(pluginId)?.get(owner) ?? []).map((example) => example.title);
   }
 
   private async deactivateAll(): Promise<void> {
@@ -359,7 +396,15 @@ class PluginRuntime {
     this.publishViews();
 
     const panelKeys = new Set((this.active.get(pluginId)?.panels ?? []).map((panel) => panel.key));
+    // 先取消该插件仍在排队 / 运行 / 等待重试的任务，再执行 deactivate 清理，确保停用后无遗留后台工作。
+    const cancelledTasks = await taskManager.cancelForPlugin(pluginId);
     await this.deactivatePackage(pluginId);
+    if (cancelledTasks > 0) {
+      void this.log('info', 'plugin.tasks.cancelled', `插件停用，已取消 ${cancelledTasks} 个任务`, {
+        pluginId,
+        cancelled: cancelledTasks,
+      }, pluginId);
+    }
 
     try {
       const updated = await getBackend().pluginSetEnabled(pluginId, false);
@@ -444,6 +489,15 @@ class PluginRuntime {
     const declaredPanels = new Set((manifest.contributes.panels ?? []).map((item) => item.id));
     const eventPrefix = `plugin:${pluginId}:`;
     const backend = getBackend.bind(null);
+    const lifecycle = { active: true };
+    cleanups.push(() => {
+      lifecycle.active = false;
+    });
+    const assertActive = (): void => {
+      if (!lifecycle.active) {
+        throw new BridgeError('plugin_inactive', `插件「${manifest.name}」已停用，请重新启用后再操作`);
+      }
+    };
 
     const requirePermission = (permissionId: string): void => {
       if (!this.hasPermission(pluginId, permissionId)) {
@@ -464,14 +518,15 @@ class PluginRuntime {
       void this.log(level, event, message, detail, pluginId);
     };
 
-    return {
+    const ctx: PluginContext = {
       pluginId,
       manifest,
       kernelVersion: KERNEL_VERSION,
-      hasPermission: (permissionId) => this.hasPermission(pluginId, permissionId),
+      hasPermission: (permissionId) => lifecycle.active && this.hasPermission(pluginId, permissionId),
 
       storage: {
         list: async (collection, options) => {
+          assertActive();
           requirePermission('storage');
           requireCollection(collection);
           return backend().dataList({
@@ -483,21 +538,25 @@ class PluginRuntime {
           });
         },
         get: async (collection, id) => {
+          assertActive();
           requirePermission('storage');
           requireCollection(collection);
           return backend().dataGet(namespace, collection, id);
         },
         put: async (collection, id, data): Promise<DataRecord> => {
+          assertActive();
           requirePermission('storage');
           requireCollection(collection);
           return backend().dataPut(namespace, collection, id, data);
         },
-        delete: async (collection, id) => {
+        delete: async (collection, id): Promise<boolean> => {
+          assertActive();
           requirePermission('storage');
           requireCollection(collection);
           return backend().dataDelete(namespace, collection, id);
         },
-        clear: async (collection) => {
+        clear: async (collection): Promise<number> => {
+          assertActive();
           requirePermission('storage');
           requireCollection(collection);
           return backend().dataClearCollection(namespace, collection);
@@ -506,6 +565,7 @@ class PluginRuntime {
 
       tasks: {
         run: async (options) => {
+          assertActive();
           requirePermission('tasks');
           if (!options || typeof options.handler !== 'function') {
             throw new BridgeError('validation_error', '任务必须提供 handler 函数');
@@ -516,11 +576,13 @@ class PluginRuntime {
           });
         },
         list: async (): Promise<Task[]> => {
+          assertActive();
           requirePermission('tasks');
           const all = await backend().taskList(500);
           return all.filter((task) => task.pluginId === pluginId);
         },
         cancel: async (taskId) => {
+          assertActive();
           requirePermission('tasks');
           const all = await backend().taskList(500);
           const owned = all.some((task) => task.id === taskId && task.pluginId === pluginId);
@@ -531,6 +593,7 @@ class PluginRuntime {
 
       events: {
         emit: (event, payload) => {
+          assertActive();
           requirePermission('events');
           if (typeof event !== 'string' || !event.trim()) {
             throw new BridgeError('validation_error', '事件名不能为空');
@@ -538,6 +601,7 @@ class PluginRuntime {
           eventBus.emit(`${eventPrefix}${event}`, payload);
         },
         on: (event, handler) => {
+          assertActive();
           requirePermission('events');
           if (typeof event !== 'string' || !event.trim() || typeof handler !== 'function') {
             throw new BridgeError('validation_error', '事件订阅需要合法事件名与处理函数');
@@ -554,12 +618,14 @@ class PluginRuntime {
 
       export: {
         save: async (request: ExportRequest): Promise<ExportResult> => {
+          assertActive();
           requirePermission('export');
           const filename = normalizeFilename(request.filename, request.format);
           const encoding = request.encoding ?? 'utf8';
           return backend().exportsSave({ ...request, filename, encoding });
         },
         copy: async (text, options) => {
+          assertActive();
           requirePermission('clipboard');
           const formatted = formatSmartCopy(text, options?.mode ?? 'plain');
           await backend().clipboardWriteText(formatted);
@@ -568,6 +634,7 @@ class PluginRuntime {
 
       notifications: {
         toast: (input) => {
+          assertActive();
           toast({
             title: input.title,
             description: input.description,
@@ -586,13 +653,72 @@ class PluginRuntime {
 
       navigation: {
         openPanel: (panelId) => {
+          assertActive();
           if (!declaredPanels.has(panelId)) {
             throw new BridgeError('not_found', `面板「${panelId}」未在插件清单中声明`);
           }
           useUiStore.getState().setActiveView(`panel:${pluginId}:${panelId}`);
         },
       },
+
+      network: {
+        secretStatus: async (): Promise<NetworkSecretStatus[]> => {
+          assertActive();
+          requirePermission('network');
+          return backend().networkSecretStatus();
+        },
+        setSecret: async (provider: NetworkProvider, field: string, value: string) => {
+          assertActive();
+          requirePermission('network');
+          if (provider !== 'fuyao' && provider !== 'ifind' && provider !== 'qeubee') throw new BridgeError('validation_error', '未知的数据提供方');
+          if (typeof field !== 'string' || typeof value !== 'string') throw new BridgeError('validation_error', '凭据字段格式不正确');
+          return backend().networkSecretSet(provider, field, value);
+        },
+        clearSecret: async (provider: NetworkProvider, field?: string) => {
+          assertActive();
+          requirePermission('network');
+          if (provider !== 'fuyao' && provider !== 'ifind' && provider !== 'qeubee') throw new BridgeError('validation_error', '未知的数据提供方');
+          return backend().networkSecretClear(provider, field);
+        },
+        request: async (request: NetworkRequest) => {
+          assertActive();
+          requirePermission('network');
+          if (!request || (request.provider !== 'fuyao' && request.provider !== 'ifind' && request.provider !== 'qeubee')) {
+            throw new BridgeError('validation_error', '未知的数据提供方');
+          }
+          if (request.provider === 'fuyao' && (!request.path || typeof request.path !== 'string')) {
+            throw new BridgeError('validation_error', 'Fuyao 请求必须提供 path');
+          }
+          if (request.provider === 'ifind' && (!request.endpoint || typeof request.endpoint !== 'string')) {
+            throw new BridgeError('validation_error', 'iFinD 请求必须提供 endpoint');
+          }
+          if (request.provider === 'qeubee' && (!request.endpoint || typeof request.endpoint !== 'string')) {
+            throw new BridgeError('validation_error', 'QB MCP 请求必须提供动作 endpoint');
+          }
+          return backend().networkRequest(request);
+        },
+      },
+
+      examples: {
+        register: (owner: string, examples: PluginExample[]) => {
+          assertActive();
+          if (typeof owner !== 'string' || !owner.trim()) throw new BridgeError('validation_error', '示例归属面板不能为空');
+          if (!Array.isArray(examples)) throw new BridgeError('validation_error', '示例必须为数组');
+          const list = examples.filter((example) => example && typeof example.id === 'string' && typeof example.title === 'string' && typeof example.apply === 'function');
+          let map = this.examples.get(pluginId);
+          if (!map) {
+            map = new Map();
+            this.examples.set(pluginId, map);
+          }
+          map.set(owner, list);
+          return () => {
+            const current = this.examples.get(pluginId);
+            if (current && current.get(owner) === list) current.delete(owner);
+          };
+        },
+      },
     };
+    return ctx;
   }
 
   /** 供插件中心展示声明的权限。 */

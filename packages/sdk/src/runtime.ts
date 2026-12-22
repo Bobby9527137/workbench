@@ -6,6 +6,7 @@ import type {
   ExportFormat,
   InputItem,
   InputSummary,
+  JsonObject,
   JsonValue,
   LogLevel,
   PluginManifest,
@@ -101,6 +102,61 @@ export interface PluginNavigationService {
   openPanel(panelId: string): void;
 }
 
+/* ────────────────────────────── 受控外网与示例 ────────────────────────────── */
+
+export type NetworkProvider = 'fuyao' | 'ifind' | 'qeubee';
+
+export interface NetworkSecretStatus {
+  provider: NetworkProvider;
+  /** 是否存在可用于请求的凭据。凭据值始终留在内核，不会下发到渲染层。 */
+  configured: boolean;
+  /** 按凭据字段列出是否已保存，例如 apiKey / refreshToken / accessToken */
+  fields: Record<string, boolean>;
+}
+
+export interface NetworkRequest {
+  provider: NetworkProvider;
+  /** Fuyao REST 的 allowlist 路径（可携带查询串）。 */
+  path?: string;
+  /**
+   * iFinD HTTP API 的函数名，例如 cmd_history_quotation；
+   * 或 qeubee MCP 的连接动作：connect / list_tools / call_tool。
+   */
+  endpoint?: string;
+  /** iFinD JSON 请求体；Fuyao 请求不需要。 */
+  payload?: JsonObject;
+}
+
+export interface NetworkResponse {
+  status: number;
+  ok: boolean;
+  /** 上游 JSON 响应；密钥、access_token 等敏感字段由内核剥离。 */
+  body: JsonValue;
+}
+
+export interface PluginNetworkService {
+  secretStatus(): Promise<NetworkSecretStatus[]>;
+  setSecret(provider: NetworkProvider, field: string, value: string): Promise<NetworkSecretStatus[]>;
+  clearSecret(provider: NetworkProvider, field?: string): Promise<NetworkSecretStatus[]>;
+  request(request: NetworkRequest): Promise<NetworkResponse>;
+}
+
+/**
+ * 插件可注册的“随机实例”。点击统一入口时，宿主随机挑选当前面板的一条示例并调用 apply，
+ * 由插件把示例参数填入表单并实际执行一次（用于快速理解功能用法）。
+ */
+export interface PluginExample {
+  id: string;
+  title: string;
+  hint?: string;
+  apply: () => void | Promise<void>;
+}
+
+export interface PluginExamplesService {
+  /** 为当前面板注册示例；返回的函数用于卸载时清理。同一 owner 再次注册会覆盖旧列表。 */
+  register(owner: string, examples: PluginExample[]): () => void;
+}
+
 export interface PluginExportHelper {
   save(request: ExportRequest): Promise<ExportResult>;
   copy(text: string, options?: { mode?: 'plain' | 'markdown' | 'single-line' | 'table' }): Promise<void>;
@@ -119,6 +175,10 @@ export interface PluginContext {
   readonly notifications: PluginNotificationService;
   readonly logger: PluginLogger;
   readonly navigation: PluginNavigationService;
+  /** 需要清单声明 network 权限；外网域名与密钥注入由 Rust 内核统一处理。 */
+  readonly network: PluginNetworkService;
+  /** 为当前面板注册随机实例；宿主统一按钮会随机执行一条。 */
+  readonly examples: PluginExamplesService;
 }
 
 export interface PanelProps {

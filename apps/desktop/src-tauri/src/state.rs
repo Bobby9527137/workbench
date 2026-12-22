@@ -13,7 +13,7 @@ use crate::kernel::inputs;
 use crate::models::{DataRecord, InputItem};
 use crate::storage;
 
-pub const KERNEL_VERSION: &str = "0.1.0";
+pub const KERNEL_VERSION: &str = "0.2.0";
 
 #[derive(Debug, Clone)]
 pub struct AppPaths {

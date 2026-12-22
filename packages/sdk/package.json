@@ -1,6 +1,6 @@
 {
   "name": "@workbench/sdk",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Workbench 插件契约、清单校验与通用导出/智能复制工具",

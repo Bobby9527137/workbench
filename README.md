@@ -1,10 +1,12 @@
 # Workbench
 
-本地优先、插件化、跨 macOS / Windows 的桌面工作平台**底座**。它本身不内置任何具体业务工具——把壳层、统一设计系统、插件运行时、本地数据总线、输入层、模板导出、任务与日志收拢成一套可复用契约，让后续工具通过清单接入，而不是各自造界面、各自存数据。
+本地优先、插件化、跨 macOS / Windows 的桌面工作平台**底座**。底座本身不内置业务工具，只提供壳层、统一设计系统、插件运行时、本地数据总线、输入层、模板导出、任务与日志；业务工具以独立版本的插件包随「本体 + 插件包」发行版提供。
 
 - **公开仓库**：[GitHub · Bobby9527137/workbench](https://github.com/Bobby9527137/workbench) · [GitCode · Keen-neeK/workbench](https://gitcode.com/Keen-neeK/workbench)
-- **v0.1.0 安装包**：[GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) · [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)（Windows NSIS、macOS Apple Silicon / Intel 的 DMG 与 ZIP 均已构建发布）
-- **双源同步**：GitHub `Bobby9527137/workbench` 与 GitCode `Keen-neeK/workbench` 均已公开，v0.1.0 源码、标签与 Release 附件（Windows / macOS）双源一致；GitHub Actions 已配置自动镜像凭据。
+- **当前开发线**：本体 **v0.2.1** · 官方插件包 **v0.2.0**（适用本体 `>=0.2.0 <0.3.0`）
+- **最新发布 v0.2.1**：[GitHub Releases · v0.2.1](https://github.com/Bobby9527137/workbench/releases/tag/v0.2.1) · [GitCode Releases · v0.2.1](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.2.1)
+- **历史发布 v0.1.0**：[GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) · [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)（旧版单包，不含第一方业务插件）
+- **双源同步**：GitHub `Bobby9527137/workbench` 与 GitCode `Keen-neeK/workbench` 均已公开；源码、标签与 Release 附件通过 GitHub Actions 自动镜像，两个平台保持同步。
 - 默认外观：**浅色冷灰** + 浅灰底应用图标；长期数据为本地 JSON 文件，SQLite 仅保存运行时状态。
 
 ![Workbench 默认浅色冷灰外观](docs/screenshots/overview-light.png)
@@ -24,15 +26,32 @@
 - **桌面壳层**：Tauri 2 + React 19 + TypeScript + CSS，自定义标题栏、统一侧边栏、命令面板（`Ctrl/⌘ + K`）、设置、通知与弹窗。
 - **统一 UI 设计系统**：`@workbench/ui` 提供设计 token（颜色 / 字体 / 字号 / 间距 / 圆角 / 阴影 / 动效）与语义化组件；**默认浅色冷灰主题**（含浅灰底应用图标），另有深色主题、4 套强调色与舒适 / 紧凑密度。页面只保留标题、关键指标与主操作；侧栏分类标题与导航项同字号（14px，以字重区分）；字段与标题的次要说明统一收进可悬浮 / 点击的小问号 `HelpTip`。
 - **Harness 内核（Rust）**：窗口、设置、插件状态、JSON 文件数据总线、SQLite 运行时库、输入、导出、任务账本、日志、更新检查，按模块拆分，命令契约稳定。
-- **插件运行时**：清单校验 → 内核版本兼容检查 → 权限确认 → 激活 / 停用 → 贡献面板与命令。实现与清单不一致会在激活前被拒；插件操作被权限与命名空间约束。
+- **插件运行时**：清单校验 → 内核版本兼容检查 → 权限确认 → 激活 / 停用 → 贡献面板与命令。实现与清单不一致会在激活前被拒；插件操作被权限与命名空间约束。统一「随机实例」入口让每个插件面板都能一键演示功能用法（`ctx.examples.register` + `PageHeader` 自动注入按钮）。
+- **按需启用、无插件常驻进程**：插件默认停用，启用状态按用户选择持久化；未启用不加载入口模块、不注册面板/事件/任务，停用还会取消该插件的任务并拒绝遗留上下文调用。插件不创建独立系统进程，Windows 与 macOS 共用同一运行时与清理路径。
 - **示例插件 `workbench.lab`（底座实验室）**：不是业务工具，用来真实跑通权限、数据集合、事件、可重试任务、导出与智能复制链路。
+- **第一方业务插件 `workbench.tonghuashun`（同花顺数据）**：侧栏只占一个「同花顺数据」入口；打开后在插件内选择取数通道——「API Key」走 Fuyao REST，「Token」走 iFinD 超级命令 HTTP API；凭据分别保管，有哪个凭据就用哪个通道。需在插件中心显式授权后启用。
+- **第一方业务插件 `workbench.qeubee`（QB 数据）**：接入森浦 qeubee（QB）官方 MCP 数据通道。侧栏只占一个「QB 数据」入口；保存 Access Key（可选 OAuth Token）后读取账号已授权 API 清单，按 `getApiDetail` 动态生成参数表单，用 `queryData` 查询并呈现表格与原始 JSON。仅显示当前账号有权限的 API，按需启用，权限与凭据由内核托管。
 - **本地数据**：长期数据（数据记录、输入收件箱、导出）落盘为可读 JSON / 文本文件；SQLite 仅保存设置、插件状态、任务与日志等运行时状态。无账号、无云同步、无远端存储、无系统级全局快捷键。
 - **开发脚手架**：`npm run plugin:new -- <slug>` 生成符合契约的新插件包；`npm run check:boundaries` 阻止插件绕开设计系统。
 - **发布流水线**：`.github/workflows/release.yml` 构建 Windows NSIS 安装包与 macOS ad-hoc 签名 DMG / ZIP，发布 GitHub Release，并可按配置镜像到 GitCode Release。
 
+## 下载与版本
+
+从 **v0.2.0** 起，每个 Release 同时提供两种下载方式；**本体版本**与**插件包版本**是两条独立版本线，插件包只适用于其声明的本体范围：
+
+| 下载方式 | 内容 | 本体版本 | 插件包版本 | 适用本体 | 文件名标识 |
+| --- | --- | --- | --- | --- | --- |
+| **仅下载本体** | 壳层、统一设计系统、内核与本地能力；不含内置插件 | `0.2.1` | — | — | `_core-only_` |
+| **本体 + 插件包** | 本体 + 官方插件包（同花顺数据、QB 数据、底座实验室） | `0.2.1` | `0.2.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.2.0_` |
+
+- 产物示例：`Workbench_0.2.1_core-only_windows-x64-setup.exe`、`Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe`；macOS 对应 `macos-aarch64` / `macos-x64` 的 `.dmg` 与 `.app.zip`。
+- 插件包元数据位于 `apps/desktop/plugins/bundle.json`；每个插件清单另外声明 `version` 与 `kernel` 兼容范围。`npm run check:versions` 校验本体、内核契约与插件包版本的一致性。
+- 每个 Release 附带 `downloads.json`（两种下载方式、版本、适用本体、逐文件 SHA-256）与 `SHA256SUMS.txt`。安装新版本时，更新检查按当前安装的是「仅本体」还是「本体 + 插件包」匹配对应安装包。
+- v0.1.0 及更早版本为单包发行，不含第一方业务插件；新下载以最新 Release 的 `downloads.json` 为准。
+
 ## 它目前不是什么
 
-- 不包含具体业务工具、金融终端、行情/选股/文本业务解析。
+- 底座默认不带业务工具；从 v0.2.0 起提供两种下载：「仅本体」不含内置插件，「本体 + 插件包」包含官方插件。所有插件均需在插件中心显式授权启用。
 - 不包含账号、云同步、远程数据存储或遥测上传。
 - 不注册全局快捷键；仅使用应用内 `Ctrl/⌘ + K`。
 - 不提供插件在线市场或运行时下载安装；当前插件作为 `apps/desktop/plugins/<slug>/` 源码包随应用构建，启用/停用与权限配置即时生效。
@@ -44,16 +63,17 @@
 | --- | --- |
 | 桌面壳层 | 无边框窗口 + 自定义窗口控制、标题栏、可折叠侧栏、命令面板、页面错误隔离、启动页与错误页 |
 | UI 设计系统 | `packages/ui`：tokens.css、布局原语、20+ 组件（按钮、输入、开关、徽标、卡片、表格、Tabs、分段控件、Dialog、Tooltip、Toast、进度条等） |
-| 内核模块 | `apps/desktop/src-tauri/src/kernel/`：`window`、`settings`、`plugins`、`data`、`inputs`、`exports`、`tasks`、`logs`、`update`、`clipboard_watch`、`system` |
+| 内核模块 | `apps/desktop/src-tauri/src/kernel/`：`window`、`settings`、`plugins`、`network`、`data`、`inputs`、`exports`、`tasks`、`logs`、`update`、`clipboard_watch`、`system` |
 | 长期存储 | 本地 JSON 文件：`records/<命名空间>/<集合>/<记录>.json` 与 `inbox/<输入>.json`；可直接阅读、备份、迁移；目录与文件名做逃逸/非法字符防护 |
 | 运行时存储 | SQLite schema v2：仅 `settings`、`plugin_states`、`tasks`、`logs`；WAL；参数化查询；自动把 v1 的 records / inputs 迁出为 JSON 文件后降表 |
-| 插件运行时 | 清单解析/校验、semver 内核范围、模块导出校验、生命周期钩子、权限即时生效、数据集合白名单、插件事件前缀、命令/面板动态注册、停用清理 |
+| 插件运行时 | 清单解析/校验、semver 内核范围、模块导出校验、按需懒加载、生命周期钩子、权限即时生效、数据集合白名单、插件事件前缀、命令/面板动态注册、停用取消任务与清理、无独立插件进程 |
 | 输入层 | 手动文本补注、文件导入（文本读前 512 KB、二进制仅元数据）、系统剪贴板手动捕获（60 秒去重）、桌面端可选的剪贴板后台监听（默认关闭） |
 | 输出层 | Markdown / CSV / TSV / JSON / XLSX / HTML / TXT 渲染、智能复制（plain / markdown / single-line / table→TSV）、文件名清理与冲突去重 |
 | 任务层 | 持久化任务账本、最多 2 并发、进度上报、自动重试（1s → 2s → 4s）、AbortController 取消、重启遗留任务安全收敛、手动重试与清理 |
 | 日志 | 内核 / 壳层 / 插件日志落库、实时事件、级别与全文筛选、JSON 导出、清空（保留审计记录）、超 10,000 条自动裁剪到 8,000 条 |
 | 更新 | 读取构建时配置的 GitHub / GitCode Release 源，版本比较与平台资产匹配；未配置时明确提示 |
-| 工程化 | TypeScript strict、Vitest（SDK 13 项）、Rust 单元测试（13 项）、Playwright E2E（6 条）、架构边界检查、插件脚手架、CI 与发布工作流 |
+| 受控外网 | `network` 权限：Rust 内核按白名单访问 Fuyao REST / iFinD HTTP / qeubee MCP；凭据只存于 `~/.workbench/secrets/`，由内核注入请求头，前端零密钥；iFinD refresh_token 只在内存换取/缓存 access_token，qeubee MCP 会话由内核维护 |
+| 工程化 | TypeScript strict、Vitest（SDK 13 项）、Rust 单元测试（19 项）、Playwright E2E（10 条）、架构边界检查、插件脚手架、CI 与发布工作流 |
 
 ## 架构总览
 
@@ -145,7 +165,11 @@ npm run desktop:build
 | `npm run test:rust` | 运行 Rust 内核单元测试 |
 | `npm run test:e2e` | 运行 Playwright 浏览器预览端到端测试 |
 | `npm run test` | SDK + Rust + E2E 全量验证 |
-| `npm run verify` | 类型检查 + 架构边界 + SDK 测试 |
+| `npm run verify` | 类型检查 + 架构边界 + 版本 / 插件包一致性 + SDK 测试 |
+| `npm run check:versions` | 校验本体、内核契约、插件包版本与插件兼容范围一致 |
+| `npm run desktop:build:core` | 本地构建「仅本体」Windows NSIS 安装包（产物在 `release/`） |
+| `npm run desktop:build:full` | 本地构建「本体 + 插件包」Windows NSIS 安装包（`desktop:build` 的别名） |
+| `npm run release:manifest` | 从 `release/` 产物生成 `downloads.json` |
 | `npm run plugin:new -- <slug>` | 生成新插件脚手架（支持 `--name` `--author` `--id`） |
 | `npm run tauri -- <args>` | 透传 Tauri CLI（自动处理 Cargo 路径） |
 | `npm run cargo -- <args>` | 透传 Cargo（自动处理 Cargo 路径） |
@@ -156,10 +180,13 @@ npm run desktop:build
 WorkStation/
 ├─ apps/desktop/
 │  ├─ plugins/lab/                 # 示例插件 workbench.lab（plugin.json + index.tsx）
+│  ├─ plugins/tonghuashun/         # 第一方插件 workbench.tonghuashun（一个「同花顺数据」入口，内选 API Key / Token 通道）
+│  ├─ plugins/qeubee/              # 第一方插件 workbench.qeubee（「QB 数据」入口，qeubee MCP 动态取数）
+│  ├─ plugins/bundle.json          # 官方插件包版本与适用本体范围（独立于本体版本）
 │  ├─ src/
 │  │  ├─ components/               # TitleBar、Sidebar、CommandPalette、BootScreen、ErrorBoundary
 │  │  ├─ core/                     # pluginRuntime、taskManager、eventBus、bootstrap、navigation
-│  │  ├─ lib/                      # bridge（Tauri IPC + 浏览器预览后端）、mockBackend、pluginRegistry、format
+│  │  ├─ lib/                      # bridge（Tauri IPC + 浏览器预览后端）、mockBackend、pluginRegistry(.core).ts、format
 │  │  ├─ state/uiStore.ts          # 壳层状态、外观应用、设置持久化
 │  │  ├─ styles/                   # 壳层与页面样式（只消费设计 token）
 │  │  └─ views/                    # 概览、输入、数据、插件、任务、日志、设置
@@ -175,7 +202,7 @@ WorkStation/
 │  ├─ ui/                          # @workbench/ui 设计系统
 │  └─ sdk/                         # @workbench/sdk 契约、清单校验、导出与智能复制
 ├─ plugins 脚手架                   # scripts/create-plugin.mjs
-├─ scripts/                        # 边界检查、Cargo/Tauri 包装、更新源配置、GitCode 发布
+├─ scripts/                        # 边界检查、版本/插件包、Cargo/Tauri 包装、双发行版构建与发布
 ├─ tests/e2e/                      # Playwright 端到端测试
 ├─ docs/                           # 架构、插件契约、设计系统、安装与发布文档
 └─ .github/workflows/              # CI 与 Release 流水线
@@ -189,8 +216,9 @@ WorkStation/
 - `exports/`：**长期数据**。Markdown、CSV、XLSX、JSON 等导出文件；文件名由内核清理并自动避免覆盖。
 - `workbench.sqlite3`：**运行时状态**，不保存长期业务内容。仅包含设置、插件状态与授权、任务账本与操作日志（WAL 模式，schema v2）。
 - 旧 v1 数据库启动时会把 `records` / `inputs` 导出为上述 JSON 文件并删除这两张 SQLite 表，再升级到 v2；重复启动幂等。
-- 浏览器预览：使用 `localStorage` 的 `workbench.preview.v1` 模拟长期文件与运行时库 + 外观首帧缓存键 `workbench.cache.*`，仅用于开发与演示。
-- 没有任何遥测、账号或上传逻辑。唯一的外发请求是用户点击「检查更新」时读取 Release 元数据。
+- 浏览器预览：使用 `localStorage` 的 `workbench.preview.v1` 模拟长期文件与运行时库 + 外观首帧缓存键 `workbench.cache.*`，仅用于开发与演示；预览后端的凭据与网络响应均为本地模拟。
+- 凭据：API Key / Token 保存在 `~/.workbench/secrets/`（`fuyao.key`，兼容旧名 `tonghuashun.key`；`ifind.refresh_token`、`ifind.access_token`；QB：`qeubee.access_key`、`qeubee.access_token`），可用 `WORKBENCH_SECRET_DIR` 覆盖。凭据由 Rust 内核读取并注入请求头，不回传渲染层、不写入日志与安装包；`.gitignore` 不覆盖该用户目录。
+- 没有任何遥测、账号或上传逻辑。默认无外发业务请求；仅当用户启用带 `network` 权限的业务插件并主动取数时，由内核按白名单请求 Fuyao REST、iFinD HTTP 或 qeubee MCP；另有用户点击「检查更新」时读取 Release 元数据。
 
 ## 发布与安装
 
@@ -209,7 +237,7 @@ WorkStation/
 
 ## 当前阶段与后续方向
 
-当前版本 `0.1.0` 的目标是**把底座立住**：契约、隔离、设计一致性、数据与任务闭环、可验证的示例插件与可重复的构建发布流程。后续在底座稳定后，按需求逐个接入工具插件，再考虑：
+当前版本 `0.2.1` 的目标是**把底座立住并跑通第一方固收插件、qeubee MCP 取数与双版本发行**：契约、隔离、设计一致性、数据与任务闭环、可验证的示例插件、独立版本插件包与可重复的双发行版构建发布流程。后续在底座稳定后，按需求逐个接入工具插件，再考虑：
 
 - 插件外部包安装 / 升级 / 卸载与进程隔离（Python sidecar 作为可选计算层）；
 - 更新下载与安装（Tauri Updater 签名清单）以及 Developer ID / Authenticode 商业签名；

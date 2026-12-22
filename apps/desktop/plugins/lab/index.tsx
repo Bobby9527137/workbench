@@ -199,6 +199,38 @@ function LabPanel({ ctx }: PanelProps) {
       '链路自检未能启动',
     );
 
+  useEffect(() => {
+    return ctx.examples.register('console', [
+      {
+        id: 'lab-self-check',
+        title: '运行一次底座自检链路',
+        hint: '写入只读探针、广播事件并提交可重试任务；这是该面板最小可运行的完整示例。',
+        apply: async () => {
+          setBusy('self-check');
+          try {
+            await performSelfCheck(ctx, 'panel');
+            await loadData();
+          } finally {
+            setBusy(null);
+          }
+        },
+      },
+      {
+        id: 'lab-probe',
+        title: '手动写入一条自检探针',
+        hint: '展示插件专属 JSON 数据集合如何新增一条可读记录。',
+        apply: async () => {
+          await ctx.storage.put('probes', null, {
+            note: `随机实例探针 · ${clock(new Date().toISOString())}`,
+            createdBy: 'panel',
+            sequence: Date.now(),
+          });
+          await loadData();
+        },
+      },
+    ]);
+  }, [ctx, loadData]);
+
   const handleWriteProbe = () =>
     runAction(
       'probe',

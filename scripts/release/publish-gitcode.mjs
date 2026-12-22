@@ -73,16 +73,38 @@ async function api(path, init = {}) {
 }
 
 const bodyFile = process.env.GITCODE_BODY_FILE;
+const downloadsPath = resolve(releaseDir, 'downloads.json');
+let editionLines = [
+  '- 下载方式一 · 仅本体：文件名带 `_core-only_`',
+  '- 下载方式二 · 本体 + 插件包：文件名带 `_with-plugins_<插件包版本>_`',
+  '- 本体版本与插件包版本独立，插件包仅适用于其声明的本体版本范围',
+];
+if (existsSync(downloadsPath)) {
+  try {
+    const manifest = JSON.parse(readFileSync(downloadsPath, 'utf8'));
+    editionLines = [
+      `- 本体版本：v${manifest.core?.version ?? '?'}（内核契约 ${manifest.core?.kernelVersion ?? '?'}）`,
+      ...(manifest.downloads ?? []).map((item) =>
+        item.edition === 'core-only'
+          ? `- 仅下载本体（v${item.appVersion}）：Windows / macOS 文件名带 \`_core-only_\``
+          : `- 本体 + 插件包（本体 v${item.appVersion} + 插件包 v${item.pluginPackVersion}，适用本体 ${item.compatibleCore}）：文件名带 \`_with-plugins_${item.pluginPackVersion}_\``,
+      ),
+    ];
+  } catch {
+    // 清单损坏时退回通用说明。
+  }
+}
 const body =
   bodyFile && existsSync(bodyFile)
     ? readFileSync(bodyFile, 'utf8')
     : [
         `Workbench ${tag} 安装包镜像发布。`,
         '',
-        '- Windows x64：下载 `*_windows-x64-setup.exe` 双击安装（未配置商业代码签名，SmartScreen 提示时选择“更多信息 → 仍要运行”）',
-        '- macOS Apple Silicon：下载 `*_macos-aarch64.dmg`，首次启动请参考仓库 docs/install-macos.md',
-        '- macOS Intel：下载 `*_macos-x64.dmg`',
-        '- 校验文件：`SHA256SUMS.txt`',
+        ...editionLines,
+        '- Windows x64：下载对应版本的 `*_windows-x64-setup.exe` 双击安装（未配置商业代码签名，SmartScreen 提示时选择“更多信息 → 仍要运行”）',
+        '- macOS Apple Silicon：下载对应版本的 `*_macos-aarch64.dmg` 或 `.app.zip`，首次启动请参考仓库 docs/install-macos.md',
+        '- macOS Intel：下载对应版本的 `*_macos-x64.dmg` 或 `.app.zip`',
+        '- 版本与下载清单：`downloads.json`；校验文件：`SHA256SUMS.txt`',
         '',
         '本 Release 由 GitHub Actions 在 GitHub Release 发布后自动镜像。',
       ].join('\n');

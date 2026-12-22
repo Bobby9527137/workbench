@@ -6,6 +6,8 @@ export type { ButtonProps, IconButtonProps, ButtonVariant, ButtonSize } from './
 export { Field, Input, Textarea, Select, Switch, SwitchRow, CheckboxRow } from './form';
 export type { FieldProps, InputProps, TextareaProps, SelectProps, SwitchProps, SwitchRowProps, CheckboxRowProps } from './form';
 export { HelpTip } from './HelpTip';
+export { ExampleActionProvider, useExampleAction } from './ExampleAction';
+export type { ExampleAction } from './ExampleAction';
 export { Badge, Card, PageHeader, SectionHeading, EmptyState, Callout, Progress, Spinner, Kbd, CodeBlock, Eyebrow } from './surfaces';
 export type {
   BadgeProps,

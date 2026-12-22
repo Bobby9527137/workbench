@@ -10,6 +10,10 @@ import type {
   InputSummary,
   JsonValue,
   LogEntry,
+  NetworkProvider,
+  NetworkRequest,
+  NetworkResponse,
+  NetworkSecretStatus,
   PluginManifest,
   PluginState,
   Task,
@@ -95,6 +99,12 @@ export interface Backend {
   pluginsList(): Promise<PluginState[]>;
   pluginSetEnabled(pluginId: string, enabled: boolean, grantedPermissions?: string[]): Promise<PluginState>;
   pluginSetPermissions(pluginId: string, grantedPermissions: string[]): Promise<PluginState>;
+
+  /** 受控外网凭据状态：只返回字段是否已配置，不回传明文。 */
+  networkSecretStatus(): Promise<NetworkSecretStatus[]>;
+  networkSecretSet(provider: NetworkProvider, field: string, value: string): Promise<NetworkSecretStatus[]>;
+  networkSecretClear(provider: NetworkProvider, field?: string): Promise<NetworkSecretStatus[]>;
+  networkRequest(request: NetworkRequest): Promise<NetworkResponse>;
 
   dataPut(namespace: string, collection: string, id: string | null, data: JsonValue): Promise<DataRecord>;
   dataGet(namespace: string, collection: string, id: string): Promise<DataRecord | null>;
@@ -191,6 +201,13 @@ function createTauriBackend(): Backend {
       }),
     pluginSetPermissions: (pluginId, grantedPermissions) =>
       call<PluginState>('plugin_set_permissions', { pluginId, grantedPermissions }),
+
+    networkSecretStatus: () => call<NetworkSecretStatus[]>('network_secret_status'),
+    networkSecretSet: (provider, field, value) =>
+      call<NetworkSecretStatus[]>('network_secret_set', { provider, field, value }),
+    networkSecretClear: (provider, field) =>
+      call<NetworkSecretStatus[]>('network_secret_clear', { provider, field: field ?? null }),
+    networkRequest: (request) => call<NetworkResponse>('network_request', { request }),
 
     dataPut: (namespace, collection, id, data) =>
       call<DataRecord>('data_put', { namespace, collection, id, data }),

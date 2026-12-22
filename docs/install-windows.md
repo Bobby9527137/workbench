@@ -1,20 +1,21 @@
 # Windows 安装与首次启动
 
-适用产物：`Workbench_0.1.0_windows-x64-setup.exe`（NSIS，当前用户安装，无需管理员权限）。
+## 两种下载方式（v0.2.0 起）
 
-Windows 安装包已发布到 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) 与 [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)，也可直接使用仓库内本地构建的安装包：
+| 下载方式 | 内容 | 本体版本 | 插件包版本 | 适用本体 | Windows 文件名 |
+| --- | --- | --- | --- | --- | --- |
+| 仅下载本体 | 工作台壳层 + 内核，无内置插件 | `0.2.1` | — | — | `Workbench_0.2.1_core-only_windows-x64-setup.exe` |
+| 本体 + 插件包 | 本体 + 官方插件包（同花顺数据、QB 数据、底座实验室） | `0.2.1` | `0.2.0` | `>=0.2.0 <0.3.0` | `Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe` |
 
-当前仓库内已构建的安装包：
+- 本体版本与插件包版本独立；插件包只适用于其声明的本体范围。发布后可从对应 Release 的 `downloads.json` 核对当前最新版本与文件名。
+- 安装包为 NSIS、当前用户安装，无需管理员权限。旧版 v0.1.0 单包（不含第一方业务插件）仍在 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) / [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0) 保留。
+- 仓库 `dist/installers/` 内是历史 v0.1.0 单包构建（例如 [Workbench_0.1.0_windows-x64-setup.exe](../dist/installers/Workbench_0.1.0_windows-x64-setup.exe)），不作为 v0.2.0 双发行版产物。
 
-- 文件：[dist/installers/Workbench_0.1.0_windows-x64-setup.exe](../dist/installers/Workbench_0.1.0_windows-x64-setup.exe)
-- SHA-256：`31de3e96d60ac170f1bb750832868642a25ed92d107016edfab03eae72e6ca5c`
-- 校验文件：[dist/installers/SHA256SUMS.txt](../dist/installers/SHA256SUMS.txt)
-
-> 校验方法（可选，PowerShell）：`Get-FileHash .\Workbench_0.1.0_windows-x64-setup.exe -Algorithm SHA256`，与上方或 `SHA256SUMS.txt` 对比。
+> 校验方法（可选，PowerShell）：`Get-FileHash .\Workbench_<版本>_<发行标识>_windows-x64-setup.exe -Algorithm SHA256`，与 `SHA256SUMS.txt` 对比。
 
 ## 安装步骤
 
-1. 双击 `Workbench_0.1.0_windows-x64-setup.exe`。
+1. 双击下载的安装包：`core-only` 为仅本体，`with-plugins` 为带官方插件包的版本。
 2. 如果出现 Windows SmartScreen 提示“Windows 已保护你的电脑”，说明安装包尚未配置商业 Authenticode 签名。点击 **更多信息 → 仍要运行**。
 3. 选择安装位置（默认安装到当前用户目录，无需管理员权限），按向导完成安装。
 4. 安装完成后从开始菜单或桌面快捷方式双击 **Workbench** 启动。
@@ -24,10 +25,10 @@ Windows 安装包已发布到 [GitHub Releases · v0.1.0](https://github.com/Bob
 ## 首次启动会看到什么
 
 - 无边框桌面窗口：顶部为自定义标题栏（左侧品牌、中间命令面板、右侧任务入口 / 主题切换 / 最小化 / 最大化 / 关闭）。
-- 侧栏为工作区页面（概览、输入收件箱、本地数据）、工具插件（初始为空并提示“尚未启用工具插件”）、运行（任务队列、操作日志）与平台（插件中心、设置）。
+- 侧栏为工作区页面（概览、输入收件箱、本地数据）、工具插件（启用前为空）、运行（任务队列、操作日志）与平台（插件中心、设置）。
 - 标题栏不再出现“BROWSER PREVIEW”标记；概览卡片会显示 `TAURI 2 · RUST KERNEL` 与 `LOCAL-FIRST`。
 - 首次启动默认呈现**浅色冷灰**外观与浅灰底应用图标；外观可在「设置」切换浅色 / 深色 / 跟随系统。
-- 首次启动时插件中心已有示例插件「底座实验室」，默认**停用**；点击「启用」并在权限对话框中确认授权后即可体验完整链路。
+- 插件中心：**仅本体**版显示「仅本体」，无内置插件；**本体 + 插件包**版显示插件包 v0.2.0（适用本体范围），预置「同花顺数据」「QB 数据」与「底座实验室」，均默认**停用**，需点击「启用」并在权限对话框中确认授权。
 
 ## 数据存放位置
 
@@ -52,7 +53,7 @@ Windows 安装包已发布到 [GitHub Releases · v0.1.0](https://github.com/Bob
 
 ## 验证安装包（开发 / 验收）
 
-1. 启动后进入「设置」可看到应用版本 `0.1.0` 与本机数据目录。
+1. 启动后进入「设置」可看到应用版本 `0.2.1` 与本机数据目录。
 2. 在「插件中心」启用「底座实验室」，运行「运行链路自检」：任务会首次失败、自动重试并完成（尝试 2/3）。
 3. 在「任务队列」查看重试与结果 JSON；在「本地数据」看到 `plugin:workbench.lab / probes` 集合并可导出 XLSX。
 4. 在「输入收件箱」打开“自动监听剪贴板”，复制一段新文本，数秒内应自动出现在收件箱。

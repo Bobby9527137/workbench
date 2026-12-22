@@ -1,6 +1,6 @@
 {
   "name": "@workbench/desktop",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Workbench 桌面壳层：React 前端 + Tauri 2 Rust 内核",

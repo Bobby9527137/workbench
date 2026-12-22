@@ -3,13 +3,24 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const host = process.env.TAURI_DEV_HOST;
+const edition = process.env.VITE_WORKBENCH_EDITION === 'core' ? 'core' : 'full';
+const pluginRegistryPath =
+  edition === 'core' ? './src/lib/pluginRegistry.core.ts' : './src/lib/pluginRegistry.ts';
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    // 顺序很重要：先决定使用「仅本体」还是「本体 + 插件包」的注册表，再应用通用 @ 别名。
+    alias: [
+      {
+        find: /^@\/lib\/pluginRegistry$/,
+        replacement: fileURLToPath(new URL(pluginRegistryPath, import.meta.url)),
+      },
+      {
+        find: '@',
+        replacement: fileURLToPath(new URL('./src', import.meta.url)),
+      },
+    ],
   },
   clearScreen: false,
   server: {

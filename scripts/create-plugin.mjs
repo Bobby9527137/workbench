@@ -95,7 +95,7 @@ function manifestTemplate({ id, name, author, slug }) {
     author,
     description: `待补充：用一两句话说明「${name}」解决什么问题，以及它不负责什么。`,
     icon: 'puzzle',
-    kernel: '>=0.1.0 <0.2.0',
+    kernel: '>=0.2.0 <0.3.0',
     entry: 'index.tsx',
     permissions: [
       {

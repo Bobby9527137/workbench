@@ -1,0 +1,26 @@
+{
+  "id": "workbench.plugins.official",
+  "name": "固收数据 · 官方插件包",
+  "version": "0.2.0",
+  "compatibleCore": ">=0.2.0 <0.3.0",
+  "plugins": [
+    {
+      "id": "workbench.tonghuashun",
+      "name": "同花顺数据",
+      "version": "0.1.0",
+      "kernel": ">=0.2.0 <0.3.0"
+    },
+    {
+      "id": "workbench.qeubee",
+      "name": "QB 数据",
+      "version": "0.1.0",
+      "kernel": ">=0.2.0 <0.3.0"
+    },
+    {
+      "id": "workbench.lab",
+      "name": "底座实验室",
+      "version": "0.1.0",
+      "kernel": ">=0.2.0 <0.3.0"
+    }
+  ]
+}

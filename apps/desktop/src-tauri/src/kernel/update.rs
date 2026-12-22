@@ -116,6 +116,49 @@ fn asset_matches_platform(name: &str, os: &str, arch: &str) -> bool {
     os_ok && arch_ok
 }
 
+/// 当前应用构建的发行版本：core = 仅本体；full = 本体 + 插件包（默认）。
+fn current_edition() -> &'static str {
+    match option_env!("WORKBENCH_EDITION") {
+        Some("core") => "core",
+        _ => "full",
+    }
+}
+
+fn asset_edition(name_lower: &str) -> Option<&'static str> {
+    if name_lower.contains("with-plugins") || name_lower.contains("with_plugins") {
+        Some("full")
+    } else if name_lower.contains("core-only") || name_lower.contains("_core_") || name_lower.contains("-core-") {
+        Some("core")
+    } else {
+        None
+    }
+}
+
+fn select_asset_url(payload: &Value, os: &str, arch: &str, edition: &str) -> Option<String> {
+    let assets = payload.get("assets").and_then(Value::as_array)?;
+    let mut preferred: Option<String> = None;
+    let mut legacy: Option<String> = None;
+    for asset in assets {
+        let name = asset.get("name").and_then(Value::as_str).unwrap_or("");
+        if !asset_matches_platform(name, os, arch) {
+            continue;
+        }
+        let url = asset
+            .get("browser_download_url")
+            .and_then(Value::as_str)
+            .or_else(|| asset.get("download_url").and_then(Value::as_str));
+        let Some(url) = url else { continue };
+        let lower = name.to_ascii_lowercase();
+        match asset_edition(&lower) {
+            Some(tag) if tag == edition && preferred.is_none() => preferred = Some(url.to_string()),
+            // 兼容 v0.1.0 等未带发行版标识的历史资产：仅在找不到匹配发行版时使用。
+            None if legacy.is_none() => legacy = Some(url.to_string()),
+            _ => {}
+        }
+    }
+    preferred.or(legacy)
+}
+
 fn extract_release(payload: &Value, feed: &Feed) -> Result<ReleaseInfo, String> {
     let version_raw = payload
         .get("tag_name")
@@ -129,25 +172,7 @@ fn extract_release(payload: &Value, feed: &Feed) -> Result<ReleaseInfo, String> 
         .get("html_url")
         .and_then(Value::as_str)
         .map(str::to_string);
-    let os = std::env::consts::OS;
-    let arch = std::env::consts::ARCH;
-    let mut asset_url: Option<String> = None;
-    if let Some(assets) = payload.get("assets").and_then(Value::as_array) {
-        for asset in assets {
-            let name = asset.get("name").and_then(Value::as_str).unwrap_or("");
-            if !asset_matches_platform(name, os, arch) {
-                continue;
-            }
-            let url = asset
-                .get("browser_download_url")
-                .and_then(Value::as_str)
-                .or_else(|| asset.get("download_url").and_then(Value::as_str));
-            if let Some(url) = url {
-                asset_url = Some(url.to_string());
-                break;
-            }
-        }
-    }
+    let asset_url = select_asset_url(payload, std::env::consts::OS, std::env::consts::ARCH, current_edition());
     let notes = payload
         .get("body")
         .or_else(|| payload.get("description"))
@@ -372,5 +397,40 @@ mod tests {
         assert_eq!(release.notes.as_deref(), Some("release notes"));
         // URL 取决于测试运行平台，但必定来自匹配当前平台的资产或 Release 页面。
         assert!(release.url.is_some());
+    }
+
+    #[test]
+    fn update_asset_matches_build_edition() {
+        let payload = json!({
+            "assets": [
+                { "name": "Workbench_0.2.0_core-only_windows-x64-setup.exe", "browser_download_url": "https://example.com/core.exe" },
+                { "name": "Workbench_0.2.0_with-plugins_0.1.0_windows-x64-setup.exe", "browser_download_url": "https://example.com/full.exe" },
+                { "name": "Workbench_0.2.0_core-only_macos-aarch64.dmg", "browser_download_url": "https://example.com/core.dmg" },
+                { "name": "Workbench_0.2.0_with-plugins_0.1.0_macos-aarch64.dmg", "browser_download_url": "https://example.com/full.dmg" },
+                { "name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/sha.txt" },
+                { "name": "downloads.json", "browser_download_url": "https://example.com/downloads.json" }
+            ]
+        });
+        assert_eq!(
+            select_asset_url(&payload, "windows", "x86_64", "core").as_deref(),
+            Some("https://example.com/core.exe")
+        );
+        assert_eq!(
+            select_asset_url(&payload, "windows", "x86_64", "full").as_deref(),
+            Some("https://example.com/full.exe")
+        );
+        assert_eq!(
+            select_asset_url(&payload, "macos", "aarch64", "core").as_deref(),
+            Some("https://example.com/core.dmg")
+        );
+        assert_eq!(
+            select_asset_url(&payload, "macos", "aarch64", "full").as_deref(),
+            Some("https://example.com/full.dmg")
+        );
+        // 只有另一种发行版时不误选，交给 Release 页面。
+        assert_eq!(
+            select_asset_url(&json!({ "assets": [{ "name": "Workbench_0.2.0_core-only_windows-x64-setup.exe", "browser_download_url": "https://example.com/core.exe" }] }), "windows", "x86_64", "full"),
+            None
+        );
     }
 }

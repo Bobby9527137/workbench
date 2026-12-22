@@ -1,0 +1,81 @@
+{
+  "id": "workbench.qeubee",
+  "name": "QB 数据",
+  "version": "0.1.0",
+  "author": "Workbench Core",
+  "description": "森浦 qeubee（QB）官方 MCP 取数插件：通过账号已授权的 MCP 接口读取债券基本信息、一级发行、舆情、宏观、交易日历与票据数据；清单、参数定义与查询结果都在本地可见。",
+  "icon": "layers",
+  "kernel": ">=0.2.0 <0.3.0",
+  "entry": "index.tsx",
+  "permissions": [
+    {
+      "id": "storage",
+      "title": "查询记录",
+      "description": "在本机 records/plugin/workbench.qeubee/runs 下保存取数摘要（API、行数、耗时），用于最近查询列表，不保存完整原始行情。",
+      "required": true
+    },
+    {
+      "id": "network",
+      "title": "受控外网数据",
+      "description": "通过内核白名单访问 data-api.qeubee.cn 的 qeubee MCP 端点；Access Key / OAuth Token 由 Rust 内核保管并注入请求头，不进入页面。",
+      "required": true
+    }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "console",
+        "title": "QB 数据",
+        "description": "qeubee MCP 数据工作区：读取已授权的 API 清单、动态生成参数表单、查询并查看结果",
+        "icon": "layers",
+        "area": "main",
+        "order": 20
+      }
+    ],
+    "data": [
+      {
+        "collection": "runs",
+        "title": "QB 查询记录",
+        "description": "每次成功查询的轻量摘要（API、行数、耗时、时间），仅属于 workbench.qeubee 命名空间",
+        "schema": {
+          "type": "object",
+          "required": [
+            "apiName",
+            "title",
+            "ok",
+            "rowCount",
+            "durationMs",
+            "createdAt"
+          ],
+          "properties": {
+            "apiName": {
+              "type": "string",
+              "description": "MCP 返回的 API 名称"
+            },
+            "title": {
+              "type": "string",
+              "description": "API 描述或名称"
+            },
+            "ok": {
+              "type": "boolean",
+              "description": "是否查询成功"
+            },
+            "rowCount": {
+              "type": "integer",
+              "description": "结果行数"
+            },
+            "durationMs": {
+              "type": "integer",
+              "description": "耗时（毫秒）"
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "完成时间（ISO）"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "homepage": "https://www.qeubee.com/"
+}

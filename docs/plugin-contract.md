@@ -1,6 +1,6 @@
 # 插件契约与开发指南
 
-> 契约版本：v0.1 · 内核兼容范围示例：`>=0.1.0 <0.2.0`
+> 契约版本：v0.2 · 内核兼容范围示例：`>=0.2.0 <0.3.0`
 
 插件是 Workbench 接入工具的唯一方式。一个插件包由 **清单（plugin.json）** 与 **入口模块（index.tsx）** 组成，放在 `apps/desktop/plugins/<slug>/`。壳层不包含任何业务工具；插件只能通过清单声明与 `PluginContext` 使用底座能力。
 
@@ -31,7 +31,7 @@ apps/desktop/plugins/my-tool/
   "author": "Workbench Core",             // 必填
   "description": "……",                    // 必填，不超过 400 字符
   "icon": "flask-conical",                // 可选，必须是 @workbench/ui 图标注册表中的名称
-  "kernel": ">=0.1.0 <0.2.0",             // 必填，semver 范围；不兼容时禁止启用
+  "kernel": ">=0.2.0 <0.3.0",             // 必填，semver 范围；不兼容时禁止启用
   "entry": "index.tsx",                   // v0.1 固定为 index.tsx
   "permissions": [
     {
@@ -140,6 +140,14 @@ export default definePlugin({
 3. 面板组件卸载时会自动清理 React 副作用；但 `ctx.events.on` 的订阅仍应通过返回的取消函数或依赖 `activate` 清理。
 4. 停用不会删除插件数据、权限记录或设置；重新启用后数据仍在。若当前视图是被停用插件的面板，壳层自动回到概览。
 
+### 按需加载与进程模型
+
+- 插件是否启用完全取决于用户选择：内置插件在插件中心默认停用；启用状态按插件持久化，停用后重启应用仍保持停用。
+- **未启用或已停用**：不动态导入插件入口模块（不执行顶层代码）、不注册面板 / 命令、不监听事件、不保留示例或任务；停用还会调用 `taskManager.cancelForPlugin` 取消该插件排队、运行中与等待重试的任务并触发 `AbortSignal`，随后清理事件订阅、示例与上下文能力。
+- 停用后旧上下文的异步调用会抛出 `plugin_inactive`，避免已停用插件通过遗留异步回调继续写数据或触发导出。
+- **进程模型**：插件不创建独立系统进程或常驻后台服务。启用的插件在宿主 WebView 渲染进程中共享运行，Rust 内核（文件、任务账本、受控外网）运行在同一应用进程；停用插件不保留任何可执行后台工作。
+- 插件运行时、状态机与清理路径不含平台分支，Windows 与 macOS 行为一致。
+
 ## 4. 权限
 
 | 权限 ID | 解锁能力 | 典型声明 |
@@ -149,6 +157,7 @@ export default definePlugin({
 | `export` | `ctx.export.save` 写入本机导出目录 | 必需或可选 |
 | `clipboard` | `ctx.export.copy` 写入系统剪贴板 | 可选 |
 | `events` | `ctx.events.emit/on` 插件事件总线 | 可选 |
+| `network` | `ctx.network.*` 通过内核白名单发起外网请求并管理本机凭据（不回传明文） | 业务需要取数时声明 |
 
 - 启用插件时弹出权限对话框：必需权限锁定勾选；可选权限默认勾选、可取消。首次启用后可在「插件中心 → 详情 → 权限配置」中调整并保存。
 - 运行中的插件立即感知授权变化：新增权限立即可用，撤销的权限在下次调用时抛出 `permission_denied`。
@@ -202,8 +211,30 @@ interface PluginContext {
     debug/info/warn/error(event: string, message: string, detail?: JsonValue): void;
   };
   navigation: { openPanel(panelId: string): void };
+
+  network: {
+    // 只返回字段是否配置，不下发明文；值保存在 ~/.workbench/secrets/（可用 WORKBENCH_SECRET_DIR 覆盖）
+    secretStatus(): Promise<Array<{ provider: 'fuyao' | 'ifind' | 'qeubee'; configured: boolean; fields: Record<string, boolean> }>>;
+    setSecret(provider, field: string, value: string): Promise<NetworkSecretStatus[]>;
+    clearSecret(provider, field?: string): Promise<NetworkSecretStatus[]>;
+    // Fuyao：只能传 path（精确命中 Rust 端 allowlist）；iFinD：只能传 endpoint（函数名）与 JSON payload；qeubee：endpoint 为 connect / list_tools / call_tool
+    request(request: { provider; path?: string; endpoint?: string; payload?: JsonObject }): Promise<{ status; ok; body }>;
+  };
+
+  examples: {
+    // 当前面板注册随机实例；宿主 PageHeader 会自动显示统一「随机实例」按钮
+    register(owner: string, examples: Array<{ id: string; title: string; hint?: string; apply: () => void | Promise<void> }>): () => void;
+  };
 }
 ```
+
+### 受控外网与随机实例
+
+- `network` 由 Rust 端 `kernel/network.rs` 实现：Fuyao 域名固定为 `fuyao.aicubes.cn`，路径按端点白名单校验（不接收任意 URL、禁止重定向）；iFinD 函数按白名单映射到 `quantapi.51ifind.com` / `ft.10jqka.com.cn`。
+- Fuyao 凭据使用 `X-api-key`；iFinD 支持 `refresh_token`（内核换取/刷新 `access_token`，只缓存在内存）或短期 `access_token`，请求头使用 `access_token`。两者都由内核注入，不回传前端、不写日志。
+- 凭据默认目录 `~/.workbench/secrets/`：`fuyao.key`（兼容旧名 `tonghuashun.key`）、`ifind.refresh_token`、`ifind.access_token`、`qeubee.access_key`、`qeubee.access_token`。
+- qeubee MCP 只允许固定端点 `https://data-api.qeubee.cn/sumscope/common/mcp/stream`：Access Key 注入 `X-Access-Key`，可选 OAuth Token 注入 `Authorization: Bearer`；内核维护 `Mcp-Session-Id` 与协议版本，处理 JSON / SSE 响应，会话失效时重建并重试一次。
+- 每个插件面板都应注册随机实例：在 `useEffect` 中调用 `ctx.examples.register('<panelId>', [...])`；实例的 `apply` 负责填入参数并实际执行一次。宿主在 `PageHeader` 操作区统一注入按钮，连续点击会尽量避开上一条，并通过 toast 说明本次实例。未用 `PageHeader` 的旧插件不会自动获得该按钮。
 
 ### 数据隔离
 
@@ -260,12 +291,14 @@ await ctx.export.copy('| 名称 | 数量 |\n| --- | --- |\n| A | 2 |', { mode: '
 ## 8. 示例与测试
 
 - 完整参考实现：`apps/desktop/plugins/lab/`（清单 + 面板 + 命令 + 故意首次失败的任务）。
+- 首个业务插件：`apps/desktop/plugins/tonghuashun/`（同花顺数据；侧栏只有 `console` 一个面板入口，进入后在插件内切换「API Key」/「Token」通道，凭据分开配置，当前通道的实例注册到 `console` 的随机实例池）；端到端测试：`tests/e2e/tonghuashun.spec.ts`。
+- 第二业务插件：`apps/desktop/plugins/qeubee/`（QB 数据；侧栏只有 `console` 一个入口，读取 qeubee MCP 授权 API 清单并按 `getApiDetail` 动态构建参数表单，`queryData` 查询；说明见 `docs/qeubee-plugin.md`，端到端测试：`tests/e2e/qeubee.spec.ts`）。
 - 脚手架模板：`scripts/create-plugin.mjs`。
 - 校验清单与导出工具的单元测试：`packages/sdk/tests/sdk.test.ts`。
 - 端到端链路测试（启用、授权、调整权限、任务重试、数据、导出、停用与恢复）：`tests/e2e/workbench.spec.ts`。
 
 ## 9. 兼容性与演进
 
-- 当前运行时版本 `0.1.0`；插件通过 `kernel` 范围声明兼容性。内核升级时先扩展运行时以同时支持新旧契约，再收紧范围。
+- 当前本体 / 运行时版本 `0.2.1`（内核契约 `0.2.0`）；插件通过 `kernel` 范围声明兼容性。内核升级时先扩展运行时以同时支持新旧契约，再收紧范围。插件包版本另见 `apps/desktop/plugins/bundle.json`，与本体版本独立。
 - 新增贡献点、权限或上下文方法属于契约变更：需要同步更新 `packages/sdk/src/contracts.ts`、`runtime.ts`、`apps/desktop/src/core/pluginRuntime.ts`、本文件与模板。
 - 外部插件包（独立分发、运行时安装）尚未实现；接口设计已把清单、模块与上下文解耦，后续可在保持清单形状不变的前提下替换模块加载与隔离方式。

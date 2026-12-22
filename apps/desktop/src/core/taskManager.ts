@@ -250,6 +250,38 @@ class TaskManager {
     }
   }
 
+  /**
+   * 停用插件时回收该插件的全部任务：清除待执行 / 重试定时器、请求内核取消并中止正在运行的处理函数。
+   * 释放处理器引用后，即使插件已被停用，也不会有遗留闭包继续运行或重试。
+   */
+  async cancelForPlugin(pluginId: string): Promise<number> {
+    const owned = [...this.handlers.entries()].filter(([, registered]) => registered.pluginId === pluginId);
+    if (owned.length === 0) return 0;
+    const backend = getBackend();
+    let cancelled = 0;
+    for (const [id] of owned) {
+      this.clearTimer(id);
+      this.removePending(id);
+      this.handlers.delete(id);
+      const controller = this.controllers.get(id);
+      this.controllers.delete(id);
+      const task = this.tasksCache.find((item) => item.id === id);
+      if (task && ['queued', 'running', 'retry_wait'].includes(task.status)) {
+        try {
+          const updated = await backend.taskCancel(id);
+          this.merge(updated);
+          cancelled += 1;
+        } catch (error) {
+          console.warn('[task-manager] cancel plugin task failed', describeError(error));
+        }
+      }
+      controller?.abort();
+    }
+    await this.refresh();
+    this.pump();
+    return cancelled;
+  }
+
   async retry(id: string): Promise<void> {
     if (!this.handlers.has(id)) {
       throw new Error('该任务来自已结束的会话或已停用的插件，请回到原插件重新发起');

@@ -76,7 +76,7 @@ export interface PluginManifest {
   author: string;
   description: string;
   icon?: string;
-  /** semver range，例如 >=0.1.0 <0.2.0 */
+  /** semver range，例如 >=0.2.0 <0.3.0 */
   kernel: string;
   /** v0.1 约定入口文件名固定为 index.tsx */
   entry: string;

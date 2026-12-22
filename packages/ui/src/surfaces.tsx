@@ -1,8 +1,10 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { AlertTriangle, Info, LoaderCircle, TriangleAlert, XCircle } from 'lucide-react';
 import { cx } from './utils';
+import { Button } from './Button';
 import { Icon } from './Icon';
 import { HelpTip } from './HelpTip';
+import { useExampleAction } from './ExampleAction';
 
 /* ── Badge ─────────────────────────────────────────────────────────── */
 
@@ -59,6 +61,8 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({ eyebrow, title, help, helpLabel, description, actions, meta, className }: PageHeaderProps) {
+  const exampleAction = useExampleAction();
+  const hasActions = Boolean(actions) || Boolean(exampleAction);
   return (
     <header className={cx('wb-page-header', className)}>
       <div className="wb-page-header__main">
@@ -70,7 +74,24 @@ export function PageHeader({ eyebrow, title, help, helpLabel, description, actio
         </div>
         {description ? <p className="wb-page-header__desc">{description}</p> : null}
       </div>
-      {actions ? <div className="wb-page-header__actions">{actions}</div> : null}
+      {hasActions ? (
+        <div className="wb-page-header__actions">
+          {exampleAction ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={<Icon name="sparkles" size={14} />}
+              onClick={exampleAction.onClick}
+              disabled={exampleAction.disabled}
+              title={exampleAction.title ?? '随机选一个实例，演示此功能的用法'}
+              data-testid="random-example-button"
+            >
+              随机实例
+            </Button>
+          ) : null}
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 }

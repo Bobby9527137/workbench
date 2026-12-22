@@ -3,6 +3,7 @@ pub mod data;
 pub mod exports;
 pub mod inputs;
 pub mod logs;
+pub mod network;
 pub mod plugins;
 pub mod settings;
 pub mod system;

@@ -18,3 +18,4 @@ coverage/
 # 冒烟验收日志保留，其余临时截图 / 抓包不入库
 artifacts/*
 !artifacts/tauri-smoke.log
+/release/

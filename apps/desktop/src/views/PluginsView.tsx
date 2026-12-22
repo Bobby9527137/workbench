@@ -19,6 +19,7 @@ import {
 } from '@workbench/ui';
 import { pluginRuntime } from '../core/pluginRuntime';
 import { describeError, getBackend } from '../lib/bridge';
+import { bundledPluginPack } from '@/lib/pluginRegistry';
 import { prettyJson } from '../lib/format';
 import { useUiStore } from '../state/uiStore';
 import type { PluginViewEntry } from '../core/appTypes';
@@ -193,14 +194,29 @@ export function PluginsView() {
       <PageHeader
         title="插件中心"
         meta={
-          <Badge tone={activeCount > 0 ? 'success' : 'neutral'} dot>
-            {activeCount} / {validPlugins.length} 运行中
-          </Badge>
+          <>
+            <Badge tone={activeCount > 0 ? 'success' : 'neutral'} dot>
+              {activeCount} / {validPlugins.length} 运行中
+            </Badge>
+            {bundledPluginPack ? (
+              <Badge tone="neutral" mono>
+                插件包 v{bundledPluginPack.version}
+              </Badge>
+            ) : (
+              <Badge tone="neutral">仅本体</Badge>
+            )}
+          </>
         }
         help={
           <>
             <strong>契约先于实现</strong>
             每个插件通过清单声明权限、面板、命令、数据集合与导出，运行时校验通过后才会注册；面板或命令缺少实现会在激活前被拒绝。当前阶段插件随应用构建，启用、停用与权限调整即时生效，数据与设置保存在本机。
+            <br />
+            {bundledPluginPack
+              ? `当前为「本体 + 插件包」版：插件包 v${bundledPluginPack.version}（${bundledPluginPack.name}），适用本体 ${bundledPluginPack.compatibleCore}。插件包版本独立于本体版本。`
+              : '当前为「仅本体」版：不包含内置插件；需要同花顺数据插件时请下载「本体 + 插件包」版本。'}
+            <br />
+            插件按选择启用，默认停用；停用会取消该插件的任务、注销事件与面板。插件不创建独立系统进程，未启用或停用后不保留后台工作，Windows 与 macOS 使用同一运行时。
           </>
         }
         helpLabel="关于插件运行时"

@@ -5,7 +5,7 @@
   "author": "Workbench Core",
   "description": "验证插件契约、权限、本地数据、任务重试、事件总线、导出与智能复制链路的示例插件。",
   "icon": "flask-conical",
-  "kernel": ">=0.1.0 <0.2.0",
+  "kernel": ">=0.2.0 <0.3.0",
   "entry": "index.tsx",
   "permissions": [
     {
@@ -54,7 +54,13 @@
         "title": "运行底座自检",
         "description": "写入探针、广播事件，并提交一个可重试的模拟任务",
         "icon": "sparkles",
-        "keywords": ["自检", "诊断", "实验室", "lab", "check"]
+        "keywords": [
+          "自检",
+          "诊断",
+          "实验室",
+          "lab",
+          "check"
+        ]
       }
     ],
     "data": [
@@ -64,11 +70,23 @@
         "description": "每次运行自检时写入的探针记录，仅属于 workbench.lab 命名空间",
         "schema": {
           "type": "object",
-          "required": ["note", "createdBy"],
+          "required": [
+            "note",
+            "createdBy"
+          ],
           "properties": {
-            "note": { "type": "string", "description": "本次自检的说明" },
-            "createdBy": { "type": "string", "description": "触发来源：panel / palette-command" },
-            "sequence": { "type": "integer", "description": "写入时的毫秒时间戳" }
+            "note": {
+              "type": "string",
+              "description": "本次自检的说明"
+            },
+            "createdBy": {
+              "type": "string",
+              "description": "触发来源：panel / palette-command"
+            },
+            "sequence": {
+              "type": "integer",
+              "description": "写入时的毫秒时间戳"
+            }
           }
         }
       }

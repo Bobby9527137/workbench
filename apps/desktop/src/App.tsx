@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Button, EmptyState, Icon, PageHeader, Toaster, TooltipProvider } from '@workbench/ui';
+import { useEffect, useState } from 'react';
+import { Button, EmptyState, ExampleActionProvider, Icon, PageHeader, Toaster, TooltipProvider, toast } from '@workbench/ui';
 import { TitleBar } from './components/TitleBar';
 import { Sidebar } from './components/Sidebar';
 import { CommandPalette } from './components/CommandPalette';
@@ -14,6 +14,7 @@ import { LogsView } from './views/LogsView';
 import { SettingsView } from './views/SettingsView';
 import { bootstrapApplication } from './core/bootstrap';
 import { pluginRuntime } from './core/pluginRuntime';
+import { describeError } from './lib/bridge';
 import { useUiStore } from './state/uiStore';
 
 function NotFoundView({ onBack }: { onBack: () => void }) {
@@ -40,6 +41,31 @@ function ActiveView() {
   const activeView = useUiStore((state) => state.activeView);
   const pluginPanels = useUiStore((state) => state.pluginPanels);
   const setActiveView = useUiStore((state) => state.setActiveView);
+  const [lastExample, setLastExample] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLastExample(null);
+  }, [activeView]);
+
+  const handleRandomExample = async (pluginId: string, panelId: string) => {
+    try {
+      const picked = await pluginRuntime.runRandomExample(pluginId, panelId);
+      setLastExample(picked.title);
+      toast({
+        title: `随机实例 · ${picked.title}`,
+        description: picked.hint ?? '已按当前示例填入参数并实际运行一次，查看下方结果即可了解用法。',
+        tone: 'success',
+        duration: 5200,
+      });
+    } catch (error) {
+      toast({
+        title: '随机实例未执行',
+        description: describeError(error),
+        tone: 'danger',
+        duration: 4200,
+      });
+    }
+  };
 
   switch (activeView) {
     case 'overview':
@@ -107,7 +133,16 @@ function ActiveView() {
           actionLabel="重新加载插件运行时"
           onAction={() => pluginRuntime.reloadAll()}
         >
-          <Panel ctx={ctx} />
+          <ExampleActionProvider
+            value={{
+              onClick: () => {
+                void handleRandomExample(panel.pluginId, panel.panelId);
+              },
+              title: lastExample ? `随机再取一个实例（上次：${lastExample}）` : '随机取一个当前功能的实例，填入并执行以了解用法',
+            }}
+          >
+            <Panel ctx={ctx} />
+          </ExampleActionProvider>
         </ErrorBoundary>
       );
     }

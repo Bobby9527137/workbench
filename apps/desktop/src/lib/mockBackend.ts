@@ -9,6 +9,8 @@ import type {
   InputSummary,
   JsonValue,
   LogEntry,
+  NetworkProvider,
+  NetworkSecretStatus,
   PluginManifest,
   PluginState,
   Task,
@@ -38,6 +40,7 @@ interface MockDb {
   tasks: Task[];
   logs: LogEntry[];
   exports: ExportFile[];
+  networkSecrets: Record<string, Record<string, string>>;
   nextLogId: number;
   startedAt: string;
 }
@@ -65,6 +68,7 @@ function freshDb(): MockDb {
     tasks: [],
     logs: [],
     exports: [],
+    networkSecrets: {},
     nextLogId: 1,
     startedAt: nowIso(),
   };
@@ -75,7 +79,10 @@ function loadDb(): MockDb {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as MockDb;
-      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.records)) return parsed;
+      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.records)) {
+        if (!parsed.networkSecrets || typeof parsed.networkSecrets !== 'object') parsed.networkSecrets = {};
+        return parsed;
+      }
     }
   } catch {
     // 忽略损坏的预览存储，使用全新内存状态。
@@ -255,6 +262,590 @@ function mimeFor(format: string): string {
   }
 }
 
+const MOCK_DAY = 86400000;
+const MOCK_NOW = Date.UTC(2026, 11, 21, 7, 0, 0);
+
+function mockSecretStatuses(secrets: Record<string, Record<string, string>>): NetworkSecretStatus[] {
+  const fuyao = secrets.fuyao ?? {};
+  const ifind = secrets.ifind ?? {};
+  const qeubee = secrets.qeubee ?? {};
+  return [
+    {
+      provider: 'fuyao',
+      configured: Boolean(fuyao.apiKey),
+      fields: { apiKey: Boolean(fuyao.apiKey) },
+    },
+    {
+      provider: 'ifind',
+      configured: Boolean(ifind.refreshToken || ifind.accessToken),
+      fields: { refreshToken: Boolean(ifind.refreshToken), accessToken: Boolean(ifind.accessToken) },
+    },
+    {
+      provider: 'qeubee',
+      configured: Boolean(qeubee.accessKey || qeubee.accessToken),
+      fields: { accessKey: Boolean(qeubee.accessKey), accessToken: Boolean(qeubee.accessToken) },
+    },
+  ];
+}
+
+function mockFuyaoData(path: string): unknown {
+  const [route, rawQuery = ''] = path.split('?');
+  const query = new URLSearchParams(rawQuery);
+  const codes = (query.get('thscodes') ?? query.get('thscode') ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const firstCode = codes[0] ?? '511010.SH';
+  const etfs = [
+    { thscode: '511010.SH', ticker: '511010', name: '国债ETF国泰', asset_type: 'fund-etf' },
+    { thscode: '511020.SH', ticker: '511020', name: '国债ETF平安', asset_type: 'fund-etf' },
+    { thscode: '511090.SH', ticker: '511090', name: '30年国债ETF鹏扬', asset_type: 'fund-etf' },
+    { thscode: '511130.SH', ticker: '511130', name: '30年国债ETF博时', asset_type: 'fund-etf' },
+  ];
+  const makeBars = (count: number, base: number, start = MOCK_NOW - count * MOCK_DAY) =>
+    Array.from({ length: count }, (_, index) => ({
+      timestamp: start + index * MOCK_DAY,
+      date_ms: start + index * MOCK_DAY,
+      open_price: Number((base + Math.sin(index / 8) * 0.8 + index * 0.004).toFixed(3)),
+      high_price: Number((base + 0.35 + Math.sin(index / 8) * 0.8 + index * 0.004).toFixed(3)),
+      low_price: Number((base - 0.35 + Math.sin(index / 8) * 0.8 + index * 0.004).toFixed(3)),
+      close_price: Number((base + Math.sin(index / 8) * 0.8 + index * 0.004).toFixed(3)),
+      volume: 1200 + index * 31,
+      turnover: 130000000 + index * 3700000,
+      open_interest: 1380 + index * 17,
+    }));
+
+  if (route === '/api/meta/tickers/search') {
+    const assetType = query.get('asset_type') ?? '';
+    if (assetType === 'fund-etf') return { items: etfs, total: etfs.length };
+    if (assetType === 'a-share') {
+      const q = query.get('q') ?? '';
+      return { items: q === '万科A' ? [] : [{ thscode: '000002.SZ', name: '万科Ａ', asset_type: 'a-share' }], total: 1 };
+    }
+    if (assetType === 'a-share-index') return { items: [{ thscode: '000012.SH', name: '国债指数' }], total: 1 };
+    if (assetType === 'futures') {
+      return {
+        items: ['T2703.CFE', 'T2706.CFE', 'TF2703.CFE', 'TS2703.CFE', 'TL2703.CFE'].map((thscode, index) => ({
+          thscode,
+          name: ['十年国债2703', '十年国债2706', '五年国债2703', '二年国债2703', '三十年国债2703'][index],
+        })),
+        total: 5,
+      };
+    }
+    return { items: etfs, total: etfs.length };
+  }
+  if (route === '/api/futures/contracts/detail') {
+    return {
+      timestamp: MOCK_NOW,
+      thscode: firstCode,
+      ticker: firstCode.split('.')[0],
+      name: firstCode.startsWith('T2703') ? '十年国债2703' : `${firstCode.split('.')[0]} 国债期货`,
+      variety_code: firstCode.slice(0, 2),
+      variety_name: '国债期货',
+      exchange_code: 'CFFEX',
+      list_date: '2026-06-15',
+      last_trade_date: '2027-03-12',
+      last_delivery_date: '2027-03-17',
+    };
+  }
+  if (route === '/api/futures/prices/daily') {
+    const bars = makeBars(100, 110.15);
+    return { timestamp: MOCK_NOW, thscode: firstCode, interval: '1d', item: bars };
+  }
+  if (route === '/api/futures/prices/intraday') {
+    const points = Array.from({ length: 256 }, (_, index) => ({
+      timestamp: MOCK_NOW - 5 * 3600000 + index * 300000,
+      price: Number((110.5 + Math.sin(index / 16) * 0.08).toFixed(3)),
+      volume: 200 + index * 4,
+      turnover: 120000000 + index * 1800000,
+    }));
+    return { timestamp: MOCK_NOW, thscode: firstCode, date: '2026-12-21', session: 'intraday', item: points };
+  }
+  if (route === '/api/a-share-index/prices/snapshot') {
+    const refs: Record<string, Record<string, unknown>> = {
+      '000012.SH': { last_price: 233.68, price_change_ratio_pct: 0, turnover: 174705070000, open_price: 233.72, high_price: 233.74, low_price: 233.65 },
+      '000001.SH': { last_price: 3624.26, price_change_ratio_pct: 0.124871, turnover: 616421180000, open_price: 3613.73, high_price: 3635.61, low_price: 3613.73 },
+      '000300.SH': { last_price: 3987.46, price_change_ratio_pct: -0.081189, turnover: 340187740000, open_price: 3989.07, high_price: 4007.47, low_price: 3984.25 },
+    };
+    return {
+      timestamp: MOCK_NOW,
+      total: codes.length,
+      item: codes.map((thscode) => ({ thscode, ...(refs[thscode] ?? refs['000300.SH']) })),
+    };
+  }
+  if (route === '/api/a-share-index/prices/historical') {
+    const bars = makeBars(242, 3820, MOCK_NOW - 242 * MOCK_DAY);
+    return { timestamp: MOCK_NOW, thscode: firstCode, interval: '1d', adjust: null, item: bars };
+  }
+  if (route === '/api/fund/market/snapshot') {
+    const refs: Record<string, Record<string, unknown>> = {
+      '511010.SH': { last_price: 141.922, price_change_ratio_pct: -0.064079, turnover: 2357208500, turnover_ratio_pct: 21.35321 },
+      '511020.SH': { last_price: 120.353, price_change_ratio_pct: -0.101266, turnover: 3334037900, turnover_ratio_pct: 45.280419 },
+      '511090.SH': { last_price: 123.785, price_change_ratio_pct: -0.141175, turnover: 4503629700, turnover_ratio_pct: 10.17753 },
+      '511130.SH': { last_price: 132.164, price_change_ratio_pct: -0.230064, turnover: 3906120000, turnover_ratio_pct: 8.9 },
+    };
+    return {
+      timestamp: MOCK_NOW,
+      item: (codes.length ? codes : ['511010.SH']).map((thscode) => ({ thscode, ...(refs[thscode] ?? refs['511010.SH']) })),
+    };
+  }
+  if (route === '/api/fund/market/historical') {
+    return { timestamp: MOCK_NOW, thscode: firstCode, adjust: null, interval: '1d', item: makeBars(242, 138.1) };
+  }
+  if (route === '/api/fund/profile/detail') {
+    return {
+      timestamp: MOCK_NOW,
+      item: [
+        {
+          thscode: firstCode,
+          ticker: firstCode.split('.')[0],
+          fund_name: firstCode === '511010.SH' ? '国债ETF国泰' : firstCode,
+          mgmt_name: '国泰基金管理有限公司',
+          manager_name: '王振扬',
+          fund_scale: 11042405431.9,
+          unit_nav: 142.013,
+          estab_date: Date.UTC(2013, 2, 5),
+          manager_info: [{ manager_name: '王振扬', tenure_days: 676, tenure_return_pct: 3.55 }],
+        },
+      ],
+    };
+  }
+  if (route === '/api/fund/performance/nav') {
+    const item = Array.from({ length: 60 }, (_, index) => ({
+      nav_date: MOCK_NOW - (59 - index) * MOCK_DAY,
+      unit_nav: Number((139.4 + index * 0.044 + Math.sin(index / 6) * 0.02).toFixed(3)),
+      adj_nav: Number((1.45 + index * 0.0005 + Math.sin(index / 6) * 0.0002).toFixed(4)),
+    }));
+    return { timestamp: MOCK_NOW, thscode: firstCode, item };
+  }
+  if (route === '/api/fund/performance/returns') {
+    return {
+      timestamp: MOCK_NOW,
+      item: [{ thscode: firstCode, return_month: 0.48, return_tmonth: 0.97, return_year: 2.87, return_tyear: 10.12, rank_year: 516, rank_total_year: 755 }],
+    };
+  }
+  if (route === '/api/fund/performance/drawdowns') {
+    return { timestamp: MOCK_NOW, item: [{ thscode: firstCode, week: 0.0837, month: 0.0837, tmonth: 0.1739, year: 0.3323, now: 5.0494 }] };
+  }
+  if (route === '/api/fund/portfolio/asset-allocation') {
+    return {
+      timestamp: MOCK_NOW,
+      item: [{ report_date_ms: null, stock_ratio_pct: 0, bond_ratio_pct: 98.16, deposit_ratio_pct: 1.84, other_ratio_pct: 0.01 }],
+    };
+  }
+  if (route === '/api/fund/portfolio/bond-report-dates') {
+    return {
+      item: [
+        { report_type: 'quarter', report_type_name: '季度', start_date_ms: Date.UTC(2026, 6, 1), end_date_ms: Date.UTC(2026, 8, 30) },
+        { report_type: 'quarter', report_type_name: '季度', start_date_ms: Date.UTC(2026, 3, 1), end_date_ms: Date.UTC(2026, 5, 30) },
+      ],
+    };
+  }
+  if (route === '/api/fund/portfolio/bond-history') {
+    return {
+      timestamp: MOCK_NOW,
+      thscode: firstCode,
+      report: 'quarter@2026-09-30',
+      item: [
+        { thscode: '019834', name: '26国债08', asset_type: 'bond', hold_ratio: 26.72, rank: 1, end_date_ms: Date.UTC(2026, 8, 30) },
+        { thscode: '019848', name: '26国债15', asset_type: 'bond', hold_ratio: 23.3, rank: 2, end_date_ms: Date.UTC(2026, 8, 30) },
+        { thscode: 'E01508', name: '26附息国债15', asset_type: 'bond', hold_ratio: 14.92, rank: 3, end_date_ms: Date.UTC(2026, 8, 30) },
+        { thscode: 'D90677', name: '26附息国债08', asset_type: 'bond', hold_ratio: 11.6, rank: 4, end_date_ms: Date.UTC(2026, 8, 30) },
+        { thscode: '019829', name: '26国债03', asset_type: 'bond', hold_ratio: 4.71, rank: 5, end_date_ms: Date.UTC(2026, 8, 30) },
+      ],
+    };
+  }
+  if (route === '/api/a-share/prices/snapshot') {
+    return {
+      timestamp: MOCK_NOW,
+      total: 1,
+      item: [{ thscode: firstCode || '000002.SZ', last_price: 2.96, price_change_ratio_pct: -0.671141, turnover: 410687800 }],
+    };
+  }
+  if (route === '/api/a-share/financials/indicators') {
+    return {
+      thscode: firstCode || '000002.SZ',
+      report: query.get('report') ?? '2025-4',
+      abilityCount: 5,
+      indicators: [
+        { id: 'calculate_operating_income_yoy_growth_ratio', value: '-31.97879000' },
+        { id: 'calculate_operating_profit_yoy_growth_ratio', value: '-55.55026100' },
+        { id: 'total_assets_growth_ratio', value: '-20.6519' },
+        { id: 'calculate_parent_holder_net_profit_yoy_growth_ratio', value: '-78.97995500' },
+        { id: 'total_assets_net_ratio', value: '-7.9597' },
+      ],
+    };
+  }
+  if (route === '/api/news/notice/list') {
+    const notices = [
+      {
+        seq: '60790981',
+        title: '万科A：关于在交易商协会披露《关于召开万科企业股份有限公司2022年度第五期中期票据2026年第二次持有人会议的公告》的提示性公告',
+        date: '2026-12-08',
+        time: '1.796659329790981E9',
+        pc_url: 'http://news.10jqka.com.cn/field/sn/20261208/60790981.shtml',
+      },
+      { seq: '60748605', title: '万科A：关于按照《香港上市规则》公布2026年11月证券变动月报表的公告', date: '2026-12-03', time: '1.796227379748605E9' },
+      { seq: '60715475', title: '万科A：关于为银行贷款事项提供担保的公告', date: '2026-12-01', time: '1.796054502715475E9' },
+    ];
+    return { items: notices, item: notices, next: '1.796054502715475E9' };
+  }
+  if (route === '/api/news/flash/list') {
+    return {
+      items: [
+        { seq: '683105651', title: '公告快讯：万科A 披露中期票据持有人会议提示性公告' },
+        { seq: '683105617', title: '公告快讯：上海电气披露子公司进入破产程序公告' },
+      ],
+      item: [{ seq: '683105651', title: '公告快讯：万科A 披露中期票据持有人会议提示性公告' }],
+    };
+  }
+  if (route === '/api/news/notice/detail') {
+    return {
+      seq: query.get('seq') ?? '60790981',
+      title: '万科A：关于在交易商协会披露《关于召开万科企业股份有限公司2022年度第五期中期票据2026年第二次持有人会议的公告》的提示性公告',
+      summary: '',
+      pc_url: 'http://news.10jqka.com.cn/field/sn/20261208/60790981.shtml',
+    };
+  }
+  return { mock: true, path };
+}
+
+function mockFuyaoBody(path: string): JsonValue {
+  return { code: 0, message: 'success', data: mockFuyaoData(path) as JsonValue, request_id: 'preview-mock' };
+}
+
+function mockIFindBody(endpoint: string, payload: Record<string, JsonValue>): JsonValue {
+  const codes = String(payload.codes ?? '').split(',').map((item) => item.trim()).filter(Boolean);
+  const firstCode = codes[0] ?? '019834.SH';
+  const times = ['2026-06-23', '2026-06-24', '2026-06-25', '2026-06-26', '2026-06-27'];
+  if (endpoint === 'cmd_history_quotation') {
+    const indicators = String(payload.indicators ?? 'close').split(',').map((item) => item.trim()).filter(Boolean);
+    const table: Record<string, JsonValue> = {};
+    for (const indicator of indicators) {
+      if (indicator === 'yieldMaturity') table[indicator] = [1.79, 1.8, 1.81, 1.8, 1.82];
+      else if (indicator === 'remainingTerm') table[indicator] = [8.71, 8.7, 8.69, 8.68, 8.67];
+      else if (indicator === 'modifiedDuration') table[indicator] = [7.92, 7.91, 7.9, 7.89, 7.88];
+      else if (indicator === 'convexity') table[indicator] = [67.4, 67.3, 67.2, 67.1, 67.0];
+      else if (indicator === 'close') table[indicator] = [99.82, 99.91, 100.05, 100.11, 100.24];
+      else table[indicator] = [10, 11, 12, 11, 13];
+    }
+    return { errorcode: 0, errmsg: 'success', dataVol: indicators.length * 5, tables: [{ thscode: firstCode, time: times, table }] };
+  }
+  if (endpoint === 'basic_data_service') {
+    const rows = Array.isArray(payload.indipara) ? (payload.indipara as Array<Record<string, JsonValue>>) : [];
+    const indicator = String(rows[0]?.indicator ?? 'ths_roe_stock');
+    const value = indicator.includes('roe') ? 12.34 : 5.67;
+    return {
+      errorcode: 0,
+      errmsg: 'success',
+      dataVol: 1,
+      tables: [{ thscode: firstCode, table: { [indicator]: [value] } }],
+    };
+  }
+  if (endpoint === 'date_sequence') {
+    return {
+      errorcode: 0,
+      errmsg: 'success',
+      dataVol: 5,
+      tables: [{ thscode: firstCode, table: { ths_close_price_stock: [99.82, 99.91, 100.05, 100.11, 100.24] }, time: times }],
+    };
+  }
+  if (endpoint === 'real_time_quotation') {
+    return {
+      errorcode: 0,
+      errmsg: 'success',
+      dataVol: 4,
+      tables: [{ thscode: firstCode, table: { latest: [100.24], open: [99.82], high: [100.31], low: [99.77], volume: [1240000] } }],
+    };
+  }
+  if (endpoint === 'edb_service') {
+    const ids = String(payload.indicators ?? 'M001620326').split(',').map((item) => item.trim()).filter(Boolean);
+    return {
+      errorcode: 0,
+      errmsg: 'success',
+      dataVol: ids.length * 4,
+      tables: ids.map((id, index) => ({
+        indicator: id,
+        time: ['2026-09', '2026-10', '2026-11', '2026-12'],
+        table: { [id]: index === 0 ? [1.72, 1.7, 1.69, 1.71] : [4.8, 4.9, 4.95, 5.02] },
+      })),
+    };
+  }
+  if (endpoint === 'data_pool') {
+    const outputs = String(payload.outputpara ?? 'p03341_f001:Y,p03341_f002:Y').split(',').map((item) => item.split(':')[0] ?? '').filter(Boolean);
+    const table: Record<string, JsonValue> = {};
+    outputs.forEach((field, index) => { table[field] = index === 0 ? ['2026-12-21', '2026-12-20'] : ['REIT-A', 'REIT-B']; });
+    return { errorcode: 0, errmsg: 'success', dataVol: 2, tables: [table] };
+  }
+  if (endpoint === 'fund_valuation') {
+    return {
+      errorcode: 0,
+      errmsg: 'success',
+      dataVol: 3,
+      tables: [{ thscode: firstCode || '000003.OF', table: { realTimeValuation: [1.2384], changeRatioValuation: [0.12], Deviation30TDays: [0.08] }, time: ['2026-12-21 14:45:00'] }],
+    };
+  }
+  return { errorcode: 0, errmsg: 'success', dataVol: 0, tables: [] };
+}
+
+function qbParam(
+  paramName: string,
+  paramDesc: string,
+  paramType: string,
+  required: boolean,
+  defaultValue: string,
+  paramSample: string,
+  paramGroup: string,
+): Record<string, JsonValue> {
+  return {
+    paramName,
+    paramDesc,
+    paramType,
+    isNullAble: !required,
+    defaultValue,
+    paramSample,
+    paramGroup,
+  };
+}
+
+function qbField(fieldName: string, fieldDesc: string, sampleValue: string): Record<string, JsonValue> {
+  return { fieldName, fieldDesc, sampleValue };
+}
+
+function mockQeubeeApis(): Array<Record<string, JsonValue>> {
+  return [
+    { apiName: 'bond_basic_info', apiDesc: '债券基本信息：发行人、品种、评级与到期日' },
+    { apiName: 'primary_bond_issuance', apiDesc: '一级发行：新债计划发行量、询价区间与评级' },
+    { apiName: 'bond_market_sentiment', apiDesc: '债市舆情：公告与新闻情绪摘要' },
+    { apiName: 'macro_indicators', apiDesc: '宏观指标：CPI、PPI、PMI 等时间序列' },
+    { apiName: 'trading_calendar', apiDesc: '交易日历：银行间与交易所开市安排' },
+    { apiName: 'bill_issuance', apiDesc: '票据发行：承兑与贴现发行明细' },
+  ];
+}
+
+function mockQeubeeDetail(apiName: string): Record<string, JsonValue> | null {
+  if (apiName === 'bond_basic_info') {
+    return {
+      apiName,
+      apiDesc: '债券基本信息',
+      params: [
+        qbParam('bondCode', '银行间或交易所债券代码，例如 250210.IB', 'string', true, '', '250210.IB', '标的'),
+        qbParam('includeRating', '是否返回外部评级信息', 'boolean', false, 'true', 'true', '选项'),
+      ],
+      resultFields: [
+        qbField('bondCode', '债券代码', '250210.IB'),
+        qbField('bondName', '债券简称', '26附息国债10'),
+        qbField('issuer', '发行人', '财政部'),
+        qbField('bondType', '债券品种', '国债'),
+        qbField('rating', '债项评级', 'AAA'),
+        qbField('maturityDate', '到期日', '2031-12-15'),
+      ],
+    };
+  }
+  if (apiName === 'primary_bond_issuance') {
+    return {
+      apiName,
+      apiDesc: '一级发行明细',
+      params: [
+        qbParam('startDate', '起始日期，格式 YYYY-MM-DD', 'string', true, '', '2026-12-01', '时间'),
+        qbParam('endDate', '结束日期，格式 YYYY-MM-DD', 'string', true, '', '2026-12-31', '时间'),
+        qbParam('bondType', '债券品种筛选，留空返回全部', 'string', false, '全部', '全部', '筛选'),
+      ],
+      resultFields: [
+        qbField('bondCode', '债券代码', '250215.IB'),
+        qbField('bondName', '债券简称', '26附息国债15'),
+        qbField('issueDate', '发行日期', '2026-12-18'),
+        qbField('planAmount', '计划发行量（亿元）', '580'),
+        qbField('bidRange', '询价区间', '2.18%-2.32%'),
+        qbField('rating', '债项评级', 'AAA'),
+      ],
+    };
+  }
+  if (apiName === 'bond_market_sentiment') {
+    return {
+      apiName,
+      apiDesc: '债市舆情摘要',
+      params: [
+        qbParam('keyword', '舆情关键词', 'string', false, '利率债', '利率债', '筛选'),
+        qbParam('days', '回看天数', 'integer', false, '7', '7', '时间'),
+      ],
+      resultFields: [
+        qbField('date', '日期', '2026-12-19'),
+        qbField('title', '标题', '资金面均衡偏松，长端收益率窄幅震荡'),
+        qbField('source', '来源', 'qeubee 舆情'),
+        qbField('sentiment', '情绪', '中性'),
+      ],
+    };
+  }
+  if (apiName === 'macro_indicators') {
+    return {
+      apiName,
+      apiDesc: '宏观指标序列',
+      params: [
+        qbParam('indicator', '指标名称，例如 CPI同比、PPI同比、制造业PMI', 'string', true, '', 'CPI同比', '指标'),
+        qbParam('periods', '返回最近期数', 'integer', false, '3', '3', '时间'),
+      ],
+      resultFields: [
+        qbField('period', '统计期', '2026-11'),
+        qbField('indicator', '指标', 'CPI同比'),
+        qbField('value', '数值', '0.4'),
+        qbField('unit', '单位', '%'),
+        qbField('releaseDate', '发布日期', '2026-12-10'),
+      ],
+    };
+  }
+  if (apiName === 'trading_calendar') {
+    return {
+      apiName,
+      apiDesc: '交易日历',
+      params: [
+        qbParam('market', '市场名称，例如 银行间 / 上交所 / 深交所', 'string', false, '银行间', '银行间', '筛选'),
+        qbParam('year', '年份', 'integer', false, '2026', '2026', '时间'),
+      ],
+      resultFields: [
+        qbField('date', '日期', '2026-12-21'),
+        qbField('market', '市场', '银行间'),
+        qbField('isTradingDay', '是否交易日', 'true'),
+        qbField('note', '备注', '正常交易'),
+      ],
+    };
+  }
+  if (apiName === 'bill_issuance') {
+    return {
+      apiName,
+      apiDesc: '票据发行明细',
+      params: [
+        qbParam('startDate', '起始日期', 'string', true, '', '2026-12-01', '时间'),
+        qbParam('endDate', '结束日期', 'string', false, '2026-12-31', '2026-12-31', '时间'),
+      ],
+      resultFields: [
+        qbField('billCode', '票据代码', 'B20261218001'),
+        qbField('issuer', '承兑人', '示例银行'),
+        qbField('issueDate', '发行日', '2026-12-18'),
+        qbField('amount', '发行金额（亿元）', '12.5'),
+        qbField('rate', '参考利率（%）', '1.68'),
+        qbField('tenorDays', '期限（天）', '180'),
+      ],
+    };
+  }
+  return null;
+}
+
+function mockQeubeeTools(): JsonValue {
+  const objectSchema = { type: 'object', additionalProperties: true };
+  return [
+    {
+      name: 'listAvailableApis',
+      description: '列出当前用户已授权的 qeubee 数据 API',
+      inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'getApiDetail',
+      description: '获取指定 API 的入参和出参定义',
+      inputSchema: { type: 'object', properties: { apiName: { type: 'string' } }, required: ['apiName'] },
+    },
+    {
+      name: 'queryData',
+      description: '按实际参数查询指定 API 的数据',
+      inputSchema: {
+        type: 'object',
+        properties: { apiName: { type: 'string' }, params: objectSchema },
+        required: ['apiName', 'params'],
+      },
+    },
+  ];
+}
+
+function mockQeubeeQuery(apiName: string, args: Record<string, JsonValue>): Array<Record<string, JsonValue>> {
+  const text = (key: string, fallback: string) => {
+    const value = args[key];
+    return value === undefined || value === null || value === '' ? fallback : String(value);
+  };
+  if (apiName === 'bond_basic_info') {
+    const code = text('bondCode', '250210.IB');
+    return [
+      { bondCode: code, bondName: '26附息国债10', issuer: '财政部', bondType: '国债', rating: 'AAA', maturityDate: '2031-12-15' },
+      { bondCode: code.replace(/\.\d+$/, '.SH'), bondName: '26附息国债10', issuer: '财政部', bondType: '国债', rating: 'AAA', maturityDate: '2031-12-15' },
+    ];
+  }
+  if (apiName === 'primary_bond_issuance') {
+    return [
+      { bondCode: '250215.IB', bondName: '26附息国债15', issueDate: text('startDate', '2026-12-01'), planAmount: '580', bidRange: '2.18%-2.32%', rating: 'AAA' },
+      { bondCode: '250216.IB', bondName: '26国开债12', issueDate: '2026-12-19', planAmount: '210', bidRange: '1.92%-2.08%', rating: 'AAA' },
+      { bondCode: '250217.IB', bondName: '26农发债09', issueDate: '2026-12-20', planAmount: '150', bidRange: '1.98%-2.15%', rating: 'AAA' },
+    ];
+  }
+  if (apiName === 'bond_market_sentiment') {
+    return [
+      { date: '2026-12-19', title: `${text('keyword', '利率债')}：资金面均衡偏松，长端收益率窄幅震荡`, source: 'qeubee 舆情', sentiment: '中性' },
+      { date: '2026-12-18', title: '一级发行需求稳定，机构配置盘仍偏谨慎', source: 'qeubee 舆情', sentiment: '偏多' },
+    ];
+  }
+  if (apiName === 'macro_indicators') {
+    const indicator = text('indicator', 'CPI同比');
+    const value = indicator.includes('PMI') ? '49.8' : indicator.includes('PPI') ? '-2.1' : '0.4';
+    const unit = indicator.includes('PMI') ? '' : '%';
+    return ['2026-09', '2026-10', '2026-11'].map((period) => ({
+      period,
+      indicator,
+      value,
+      unit,
+      releaseDate: `${period}-10`,
+    }));
+  }
+  if (apiName === 'trading_calendar') {
+    const market = text('market', '银行间');
+    return [
+      { date: '2026-12-21', market, isTradingDay: true, note: '正常交易' },
+      { date: '2026-12-22', market, isTradingDay: true, note: '正常交易' },
+      { date: '2026-01-01', market, isTradingDay: false, note: '元旦休市' },
+    ];
+  }
+  if (apiName === 'bill_issuance') {
+    return [
+      { billCode: 'B20261218001', issuer: '示例银行', issueDate: text('startDate', '2026-12-01'), amount: '12.5', rate: '1.68', tenorDays: 180 },
+      { billCode: 'B20261219002', issuer: '示例农商行', issueDate: '2026-12-19', amount: '3.2', rate: '1.75', tenorDays: 90 },
+    ];
+  }
+  return [];
+}
+
+function mockQeubeeToolCall(name: string, args: Record<string, JsonValue>): JsonValue {
+  const textResult = (value: JsonValue, withStructured = false): JsonValue => {
+    const body: Record<string, JsonValue> = {
+      isError: false,
+      content: [{ type: 'text', text: JSON.stringify(value) }],
+    };
+    if (withStructured) body.structuredContent = value;
+    return body;
+  };
+  const errorResult = (message: string): JsonValue => ({
+    isError: true,
+    content: [{ type: 'text', text: message }],
+  });
+  if (name === 'listAvailableApis') {
+    return textResult({ apis: mockQeubeeApis(), total: mockQeubeeApis().length }, true);
+  }
+  if (name === 'getApiDetail') {
+    const apiName = typeof args.apiName === 'string' ? args.apiName : '';
+    const detail = mockQeubeeDetail(apiName);
+    if (!detail) return errorResult(`API 不存在或当前账号未授权：${apiName}`);
+    return textResult(detail, true);
+  }
+  if (name === 'queryData') {
+    const apiName = typeof args.apiName === 'string' ? args.apiName : '';
+    if (!mockQeubeeApis().some((item) => item.apiName === apiName)) {
+      return errorResult(`API 不存在或当前账号未授权：${apiName}`);
+    }
+    const params = args.params && typeof args.params === 'object' && !Array.isArray(args.params)
+      ? (args.params as Record<string, JsonValue>)
+      : {};
+    const rows = mockQeubeeQuery(apiName, params);
+    return textResult({ apiName, count: rows.length, rows });
+  }
+  return errorResult(`MCP 工具不存在：${name}`);
+}
+
 export function createMockBackend(): Backend {
   if (!db.startedAt) db = freshDb();
   if (!db.logs.some((entry) => entry.event === 'preview.started')) {
@@ -277,8 +868,8 @@ export function createMockBackend(): Backend {
       ]).size;
       return {
         appName: 'Workbench',
-        appVersion: '0.1.0',
-        kernelVersion: '0.1.0',
+        appVersion: '0.2.1',
+        kernelVersion: '0.2.0',
         schemaVersion: 2,
         platform: 'browser',
         arch: 'web',
@@ -369,6 +960,80 @@ export function createMockBackend(): Backend {
       });
       persist();
       return pluginState(pluginId);
+    },
+
+    async networkSecretStatus() {
+      return mockSecretStatuses(db.networkSecrets);
+    },
+    async networkSecretSet(provider, field, value) {
+      const fields: Record<NetworkProvider, string[]> = {
+        fuyao: ['apiKey'],
+        ifind: ['refreshToken', 'accessToken'],
+        qeubee: ['accessKey', 'accessToken'],
+      };
+      if (!fields[provider]?.includes(field)) fail('validation_error', '不支持的凭据字段');
+      const clean = value.trim();
+      if (clean.length < 8 || clean.length > 4096) fail('validation_error', '凭据格式不正确');
+      db.networkSecrets[provider] = { ...(db.networkSecrets[provider] ?? {}), [field]: clean };
+      appendLog({
+        level: 'info',
+        source: 'kernel.network',
+        event: 'network.secret.saved',
+        message: `凭据已保存到预览内存：${provider}/${field}（不记录明文）`,
+        detail: { provider, field },
+      });
+      persist();
+      return mockSecretStatuses(db.networkSecrets);
+    },
+    async networkSecretClear(provider, field) {
+      const current = db.networkSecrets[provider] ?? {};
+      if (field) delete current[field];
+      if (!field) db.networkSecrets[provider] = {};
+      else db.networkSecrets[provider] = current;
+      persist();
+      return mockSecretStatuses(db.networkSecrets);
+    },
+    async networkRequest(request) {
+      const status = mockSecretStatuses(db.networkSecrets).find((item) => item.provider === request.provider);
+      if (!status?.configured) {
+        const missing =
+          request.provider === 'fuyao'
+            ? '尚未保存 Fuyao API Key'
+            : request.provider === 'ifind'
+              ? '尚未保存 iFinD Token'
+              : '尚未保存 QB MCP 凭据';
+        fail('secret_missing', missing);
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 140));
+      if (request.provider === 'fuyao') {
+        const path = request.path ?? '';
+        if (!path.startsWith('/api/')) fail('validation_error', 'Fuyao 请求路径不在白名单内');
+        return { status: 200, ok: true, body: mockFuyaoBody(path) };
+      }
+      if (request.provider === 'qeubee') {
+        const action = request.endpoint ?? '';
+        if (action === 'connect') {
+          const body: JsonValue = { connected: true, protocolVersion: '2025-03-26', hasSession: true };
+          return { status: 200, ok: true, body };
+        }
+        if (action === 'list_tools') {
+          const body: JsonValue = { tools: mockQeubeeTools() };
+          return { status: 200, ok: true, body };
+        }
+        if (action === 'call_tool') {
+          const payload = request.payload ?? {};
+          const name = typeof payload.name === 'string' ? payload.name : '';
+          const args = payload.arguments && typeof payload.arguments === 'object' && !Array.isArray(payload.arguments)
+            ? (payload.arguments as Record<string, JsonValue>)
+            : {};
+          const body: JsonValue = mockQeubeeToolCall(name, args);
+          return { status: 200, ok: true, body };
+        }
+        fail('validation_error', '不支持的 qeubee MCP 动作');
+      }
+      const endpoint = request.endpoint ?? '';
+      if (!endpoint) fail('validation_error', '缺少 iFinD endpoint');
+      return { status: 200, ok: true, body: mockIFindBody(endpoint, request.payload ?? {}) };
     },
 
     async dataPut(namespace, collection, id, data) {
@@ -951,7 +1616,7 @@ export function createMockBackend(): Backend {
     async updateCheck(currentVersion): Promise<UpdateCheckResult> {
       return {
         status: 'unconfigured',
-        currentVersion: currentVersion ?? '0.1.0',
+        currentVersion: currentVersion ?? '0.2.1',
         latestVersion: null,
         url: null,
         source: null,

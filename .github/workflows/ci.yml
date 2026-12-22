@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:boundaries
+      - run: npm run check:versions
       - run: npm run test:sdk
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

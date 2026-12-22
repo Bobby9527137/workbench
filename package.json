@@ -1,6 +1,6 @@
 {
   "name": "workbench",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Workbench — 本地优先、插件化的跨平台桌面工作平台底座",
   "workspaces": [
@@ -13,7 +13,7 @@
     "preview:web": "npm run preview -w @workbench/desktop",
     "tauri": "node scripts/run-tauri.mjs",
     "desktop:dev": "node scripts/run-tauri.mjs dev",
-    "desktop:build": "node scripts/run-tauri.mjs build --bundles nsis",
+    "desktop:build": "node scripts/release/build-desktop.mjs --edition full",
     "typecheck": "npm run typecheck -w @workbench/desktop && npm run typecheck -w @workbench/sdk",
     "test:sdk": "npm run test -w @workbench/sdk",
     "cargo": "node scripts/run-cargo.mjs",
@@ -22,7 +22,11 @@
     "test": "npm run test:sdk && npm run test:rust && npm run test:e2e",
     "plugin:new": "node scripts/create-plugin.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
-    "verify": "npm run typecheck && npm run check:boundaries && npm run test:sdk"
+    "verify": "npm run typecheck && npm run check:boundaries && npm run check:versions && npm run test:sdk",
+    "check:versions": "node scripts/check-versions.mjs",
+    "desktop:build:core": "node scripts/release/build-desktop.mjs --edition core",
+    "desktop:build:full": "node scripts/release/build-desktop.mjs --edition full",
+    "release:manifest": "node scripts/release/write-downloads-manifest.mjs --dir release"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

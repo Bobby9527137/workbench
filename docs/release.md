@@ -1,31 +1,44 @@
 # 发布手册
 
-## 1. 发布物
+## 1. 发行方式与版本
 
-| 平台 | 产物 | 生成方式 |
+从 **本体 v0.2.0** 起，每个 Release 同时提供两种下载方式；**本体版本**与**插件包版本**独立递增，插件包只适用于其声明的本体范围：
+
+| 下载方式 | 内容 | 本体版本 | 插件包版本 | 适用本体 | 产物命名标识 |
+| --- | --- | --- | --- | --- | --- |
+| 仅下载本体 `core-only` | 壳层、设计系统、内核；不含内置插件 | `0.2.1` | — | — | `_core-only_` |
+| 本体 + 插件包 `with-plugins` | 本体 + 官方插件包（同花顺数据、QB 数据、底座实验室） | `0.2.1` | `0.2.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.2.0_` |
+
+| 平台 / 架构 | `core-only` 产物 | `with-plugins` 产物 |
 | --- | --- | --- |
-| Windows x64 | `Workbench_<version>_windows-x64-setup.exe` | 本地 `npm run desktop:build` 或 Release 工作流（NSIS，当前用户安装） |
-| macOS Apple Silicon | `Workbench_<version>_macos-aarch64.dmg` + `.app.zip` | Release 工作流 `macos-15`，ad-hoc 签名 |
-| macOS Intel | `Workbench_<version>_macos-x64.dmg` + `.app.zip` | Release 工作流 `macos-15-intel`，ad-hoc 签名 |
-| 校验 | `SHA256SUMS.txt` | 发布工作流合并各平台校验文件 |
+| Windows x64 | `Workbench_0.2.1_core-only_windows-x64-setup.exe` | `Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe` |
+| macOS Apple Silicon（aarch64） | `Workbench_0.2.1_core-only_macos-aarch64.dmg` / `.app.zip` | `Workbench_0.2.1_with-plugins_0.2.0_macos-aarch64.dmg` / `.app.zip` |
+| macOS Intel（x64） | `Workbench_0.2.1_core-only_macos-x64.dmg` / `.app.zip` | `Workbench_0.2.1_with-plugins_0.2.0_macos-x64.dmg` / `.app.zip` |
+| 清单与校验 | `downloads.json`、`SHA256SUMS.txt` | 同左 |
 
-当前仓库内已有一份本地构建的 Windows 安装包：[dist/installers/Workbench_0.1.0_windows-x64-setup.exe](../dist/installers/Workbench_0.1.0_windows-x64-setup.exe)，校验见 [dist/installers/SHA256SUMS.txt](../dist/installers/SHA256SUMS.txt)。真实桌面端冒烟验收记录见 `artifacts/tauri-smoke.log`。
+- **版本来源**：本体版本来自 `package.json`（同步到 `apps/desktop/package.json`、`packages/sdk`、`packages/ui`、`src-tauri/Cargo.toml`、`tauri.conf.json`）；内核契约版本来自 SDK `KERNEL_VERSION` 与 Rust `KERNEL_VERSION`。
+- **插件包版本**：来自 `apps/desktop/plugins/bundle.json`（`version` 与 `compatibleCore`），必须与本体版本不同；每个插件的 `plugin.json` 另带 `version` 与 `kernel` 范围，且与插件包声明一致。
+- **适用关系**：`compatibleCore` / 插件 `kernel` 使用 semver 范围；本体升级到范围之外时，插件包需要同步发版。插件包可以独立于本体升级版本。
+- **更新检查**：桌面端按构建时 `WORKBENCH_EDITION`（`core` / `full`）选择对应发行版资产；旧单包资产（无发行标识）仅在找不到匹配发行版时兜底。
+- 当前仓库 `dist/installers/` 与 v0.1.0 Release 属于**旧单包历史产物**（不含第一方业务插件）；新版本一律由下面的双发行版流程构建。
 
 ## 2. 发布前检查
 
-1. 确认 `package.json`、`apps/desktop/package.json`、`apps/desktop/src-tauri/Cargo.toml`、`apps/desktop/src-tauri/tauri.conf.json`、`packages/sdk` 的版本号一致。
-2. 更新 `packages/sdk/src/manifest.ts` 中的 `KERNEL_VERSION`（仅在契约变化时）并同步插件 `kernel` 范围。
-3. 运行完整验证：
+1. 决定本体版本：确认 `package.json`、`apps/desktop/package.json`、`packages/sdk`、`packages/ui`、`src-tauri/Cargo.toml`、`tauri.conf.json` 的本体版本一致。
+2. 决定插件包版本：更新 `apps/desktop/plugins/bundle.json` 的 `version`（必须与本体版本不同）与 `compatibleCore`；同步插件 `plugin.json` 的 `version` 与 `kernel` 范围。仅在契约变化时同步 SDK / Rust 的 `KERNEL_VERSION`。
+3. 运行版本校验与完整验证：
 
    ```bash
-   npm run verify          # typecheck + 边界检查 + SDK 测试
+   npm run check:versions  # 本体 / 内核契约 / 插件包 / 插件清单一致性
+   npm run verify          # typecheck + 边界检查 + 版本校验 + SDK 测试
    npm run test:rust       # Rust 内核单元测试
    npm run test:e2e        # 浏览器预览 E2E（需先启动 dev server，或让 Playwright 自动启动）
-   npm run desktop:build   # 本地 Windows 安装包
+   npm run desktop:build:core   # 本地 Windows「仅本体」NSIS
+   npm run desktop:build:full   # 本地 Windows「本体 + 插件包」NSIS
    ```
 
 4. 如更新了截图或文档，同步 `docs/screenshots/`。
-5. 提交代码并打标签：`git tag v0.1.0 && git push origin v0.1.0`（只有维护者执行；当前工作区未做任何 git 提交）。
+5. 提交代码并打标签：`git tag v0.2.1 && git push origin v0.2.1`（只有维护者执行）。标签版本应对应本体版本；插件包版本由 `bundle.json` 写入产物文件名与 `downloads.json`。
 
 ## 3. CI
 
@@ -40,14 +53,21 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
 
 `.github/workflows/release.yml` 由 `v*` 标签触发：
 
-1. **build-windows**：运行类型检查、SDK 与 Rust 测试 → 写入更新源 → `npm run tauri -- build --bundles nsis` → 复制并重命名安装包 → 上传 artifact `release-windows`。
-2. **build-macos**（矩阵 `macos-15` / `macos-15-intel`）：
+1. **build-windows**（矩阵 `edition: core / full`）：运行类型检查、版本校验、SDK 测试与 Rust 测试 → 写入更新源 → 以 `VITE_WORKBENCH_EDITION` / `WORKBENCH_EDITION` 构建 NSIS → 按规范重命名安装包（`core-only` 或 `with-plugins_<插件包版本>`）并生成分卷校验文件。
+2. **build-macos**（矩阵 `macos-15` / `macos-15-intel` × `core / full`）：
    - `npm run tauri -- build --bundles app`；
    - `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict`；
    - 用 `ditto` 打 `.app.zip`；用 `hdiutil` 生成含 `Applications` 快捷方式的 DMG；
-   - 生成对应校验文件并上传 artifact。
-3. **publish-github**：合并校验文件 → `softprops/action-gh-release@v2` 创建 GitHub Release 并上传全部产物 → 上传合并 artifact。
-4. **mirror-gitcode**：若配置了 GitCode 凭据，则先检查 / 创建公开仓库，再把源码分支 / 标签镜像到 GitCode，并调用 `scripts/release/publish-gitcode.mjs` 创建 / 补齐 GitCode Release 与附件；未配置时明确打印跳过原因，不影响 GitHub Release。
+   - 按规范命名并生成分卷校验文件。
+3. **publish-github**：合并全部校验文件为 `SHA256SUMS.txt` → 运行 `scripts/release/write-downloads-manifest.mjs --dir release --strict` 生成 `downloads.json`（两种下载方式、本体 / 插件包版本、适用本体、逐文件 SHA-256）→ 创建 GitHub Release 并上传全部产物 → 上传合并 artifact。
+4. **mirror-gitcode**：若配置了 GitCode 凭据，则先检查 / 创建公开仓库，再把源码分支 / 标签镜像到 GitCode，并调用 `scripts/release/publish-gitcode.mjs` 创建 / 补齐 GitCode Release 与附件（含 `downloads.json`）；未配置时明确打印跳过原因，不影响 GitHub Release。
+
+### 4.0 产物命名
+
+- 本体版：`Workbench_<本体版本>_core-only_<平台>-<架构>.<后缀>`
+- 带插件版：`Workbench_<本体版本>_with-plugins_<插件包版本>_<平台>-<架构>.<后缀>`
+- 本地 / 测试可用 `node scripts/release/artifact-name.mjs --edition core|full --kind windows-installer|macos-dmg|macos-zip --arch x64|aarch64` 生成规范文件名。
+- 发布前 `scripts/release/write-downloads-manifest.mjs --dir release --strict` 会校验两种发行版 × Windows / 两种 macOS 架构的产物是否齐全；`downloads.json` 是下载入口的机器可读清单。
 
 ### 4.1 GitHub 配置
 
@@ -102,11 +122,13 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
 
 ```powershell
 # 仓库路径含中文时，脚本会自动把 CARGO_TARGET_DIR 指向系统临时目录的 ASCII 路径
-npm run desktop:build
+npm run desktop:build:core   # 仅本体 NSIS
+npm run desktop:build:full   # 本体 + 插件包 NSIS；desktop:build 是它的别名
 ```
 
-- 构建日志会给出安装包位置；若使用自定义 `CARGO_TARGET_DIR`，位置为 `<CARGO_TARGET_DIR>\release\bundle\nsis\Workbench_0.1.0_x64-setup.exe`。
-- 本次构建使用的命令：`$env:CARGO_TARGET_DIR='C:\wb-target'; npm run desktop:build`，产物随后复制到 `dist/installers/`。
+- 两个命令在构建时会分别设置 `VITE_WORKBENCH_EDITION`（前端剔除 / 编入插件包）与 `WORKBENCH_EDITION`（Rust 更新检查匹配发行版），并将安装包按规范文件名复制到 `release/`。
+- 当前示例：`release/Workbench_0.2.1_core-only_windows-x64-setup.exe` 与 `release/Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe`。本地脚本只生成 Windows NSIS；macOS 的 DMG / ZIP 由 Release 工作流生成。
+- 若使用自定义 `CARGO_TARGET_DIR`，原始 Tauri 输出位于 `<CARGO_TARGET_DIR>\release\bundle\nsis\`，规范命名副本始终在仓库根 `release/`。
 - 依赖：VS Build Tools（MSVC C++）、Rust stable、WebView2 Runtime、Node.js ≥ 22；Tauri CLI 会自动下载 NSIS 与插件工具。
 
 ## 7. 真实桌面端冒烟验收
@@ -126,7 +148,7 @@ node scripts/smoke-tauri.mjs
 
 本次验收结果：`34/34 项通过`，详见 `artifacts/tauri-smoke.log`。
 
-### 已执行记录（v0.1.0）
+### 已执行记录（v0.1.0，旧单包历史版本）
 
 - 公开仓库：<https://github.com/Bobby9527137/workbench>；标签 `v0.1.0` 对应的可构建提交已通过 GitHub Actions 完成发布。
 - GitHub Release：<https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0>，附件包含：
