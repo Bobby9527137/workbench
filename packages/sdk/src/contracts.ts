@@ -52,7 +52,7 @@ export interface DataCollectionDeclaration {
   schema?: JsonObject;
 }
 
-export type ExportFormat = 'md' | 'csv' | 'tsv' | 'json' | 'xlsx' | 'txt' | 'html';
+export type ExportFormat = 'md' | 'csv' | 'tsv' | 'json' | 'xlsx' | 'xls' | 'pdf' | 'doc' | 'docx' | 'zip' | 'txt' | 'html';
 
 export interface ExportDeclaration {
   id: string;

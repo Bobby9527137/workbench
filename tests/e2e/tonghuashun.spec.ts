@@ -16,7 +16,7 @@ test.describe('同花顺数据插件 · 固收工作台', () => {
 
     // 启用插件（四个权限，其中 clipboard 可选）
     await page.getByTestId('nav-plugins').click();
-    await expect(page.locator('.wb-page-header')).toContainText('插件包 v0.2.0');
+    await expect(page.locator('.wb-page-header')).toContainText('插件包 v0.3.0');
     await page.getByTestId('plugin-enable-workbench.tonghuashun').click();
     await expect(page.getByRole('dialog')).toContainText('受控外网数据');
     await page.getByTestId('confirm-enable-plugin').click();

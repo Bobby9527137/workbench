@@ -10,7 +10,7 @@ test.describe('QB 数据插件 · qeubee MCP', () => {
 
     await page.goto('/');
     await page.getByTestId('nav-plugins').click();
-    await expect(page.locator('.wb-page-header')).toContainText('插件包 v0.2.0');
+    await expect(page.locator('.wb-page-header')).toContainText('插件包 v0.3.0');
 
     await page.getByTestId('plugin-enable-workbench.qeubee').click();
     await expect(page.getByRole('dialog')).toContainText('受控外网数据');

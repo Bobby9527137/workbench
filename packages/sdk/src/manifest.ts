@@ -28,7 +28,7 @@ const CONTRIBUTION_ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const COLLECTION_RE = /^[a-z][a-z0-9_-]*$/;
 const PERMISSION_RE = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 
-const EXPORT_FORMATS = new Set(['md', 'csv', 'tsv', 'json', 'xlsx', 'txt', 'html']);
+const EXPORT_FORMATS = new Set(['md', 'csv', 'tsv', 'json', 'xlsx', 'xls', 'pdf', 'doc', 'docx', 'zip', 'txt', 'html']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

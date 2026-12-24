@@ -4,10 +4,10 @@
 
 从本体 v0.2.0 起，每个 Release 同时提供 **仅下载本体** 与 **本体 + 插件包**；本体版本与插件包版本独立，插件包仅适用于其声明的本体范围：
 
-| 设备 | 仅本体（`core-only`，本体 v0.2.1） | 本体 + 插件包（`with-plugins_0.2.0`，适用本体 `>=0.2.0 <0.3.0`） |
+| 设备 | 仅本体（`core-only`，本体 v0.2.2） | 本体 + 插件包（`with-plugins_0.3.0`，适用本体 `>=0.2.0 <0.3.0`） |
 | --- | --- | --- |
-| Apple Silicon（M 系列） | `Workbench_0.2.1_core-only_macos-aarch64.dmg` / `.app.zip` | `Workbench_0.2.1_with-plugins_0.2.0_macos-aarch64.dmg` / `.app.zip` |
-| Intel Mac | `Workbench_0.2.1_core-only_macos-x64.dmg` / `.app.zip` | `Workbench_0.2.1_with-plugins_0.2.0_macos-x64.dmg` / `.app.zip` |
+| Apple Silicon（M 系列） | `Workbench_0.2.2_core-only_macos-aarch64.dmg` / `.app.zip` | `Workbench_0.2.2_with-plugins_0.3.0_macos-aarch64.dmg` / `.app.zip` |
+| Intel Mac | `Workbench_0.2.2_core-only_macos-x64.dmg` / `.app.zip` | `Workbench_0.2.2_with-plugins_0.3.0_macos-x64.dmg` / `.app.zip` |
 
 - 发布后以对应 Release 的 `downloads.json` 为准，其中列出两种下载方式的本体版本、插件包版本、适用本体与逐文件 SHA-256；校验文件为 `SHA256SUMS.txt`。
 - 历史 v0.1.0 单包（不含第一方业务插件）仍保留在 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) 与 [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)，旧文件名为 `Workbench_0.1.0_macos-*.dmg` / `.app.zip`。
@@ -64,10 +64,20 @@ xattr -dr com.apple.quarantine /Applications/Workbench.app
 
 ## 分发建议
 
-1. 在 GitHub 创建标签（如 `v0.2.1`）触发 Release 工作流；
+1. 在 GitHub 创建标签（如 `v0.2.2`）触发 Release 工作流；
 2. 下载 `release-combined` 中的 `*_macos-aarch64.dmg`、`*_macos-x64.dmg` 与 `SHA256SUMS.txt`；
 3. 在 Release Notes 中附上首次启动引导（或直接链接本文档）；
 4. 后续如取得 Apple Developer ID，可在工作流中加入 `codesign --options runtime` 与 `notarytool` 公证，届时首次启动将不再出现 Gatekeeper 提示。
+
+## 本地 macOS 虚拟机实机验收（本体 0.2.2 + 插件包 0.3.0，2026-12-24）
+
+在 Windows 11 → WSL2 QEMU/KVM 的 macOS Sonoma 14.8.9（x86_64，4 vCPU / 8 GB）虚拟机内，完成 Intel x64 `with-plugins` 版的本地构建、ad-hoc 签名、打包与真实 App 验收：
+
+- **构建与打包**：Node 22.19.0 / Rust 1.100.1；`npm ci`、`npm run verify`（SDK 13 项）、`npm run test:rust`（21 项）通过；`npm run desktop:build:full` 生成 `Workbench.app`（10.20 MiB，x86_64，`CFBundleShortVersionString=0.2.2`）。`codesign --verify --deep --strict` 通过；`hdiutil verify` 返回 `VALID`。产物：
+  - `Workbench_0.2.2_with-plugins_0.3.0_macos-x64.app.zip`：8,004,975 bytes，SHA-256 `7dfc9d1b7d1d576840430140fcd4b79c074e4f14f69cd114112e26f923f84309`
+  - `Workbench_0.2.2_with-plugins_0.3.0_macos-x64.dmg`：8,427,331 bytes，SHA-256 `f0e6ad6f13100186a206bb6ff8bf3d339b5cd584d75c47c6acfdd76cd5ab5450`
+- **真实 App 验收**（隔离数据目录，未覆盖旧 v0.2.0 应用）：本体概览、输入收件箱、本地数据、任务队列、操作日志、设置全部可达，命令面板能打开中债登插件；插件中心显示 v0.3.0 插件包与 4 个插件，中债登·上清所插件 v0.2.0 完成 network + export 授权。中债登 5 个栏目（统计月报、专项统计、结算日报、研究分析、成交久期估算）与上清所 4 个栏目均加载真实公开数据；成交久期估算显示 2026-12-23 加权值 6.7492 年、覆盖率 99.59%，现金流法 6.9358 年、最近 5 个交易日、逐日切换与 CSV 导出（含“上日总市值（ZSZSZ）”）实测正常；上清所业务分析与评级披露 PDF 下载成功。底座实验室事件/本地数据链路通过；同花顺与 QB 在无密钥时正常显示未配置提示，未写入任何密钥。
+- **边界**：本次仅在本机验证 Intel x64；Apple Silicon（aarch64）由 Release 工作流的 `macos-15` runner 构建与签名，未在本 x64 虚拟机运行。未运行仓库级 Playwright `test:e2e`（VM 未安装 Chromium）；真实 App 走查由 QMP 点击与截图完成。未做 Developer ID 签名与公证。
 
 ## 历史本地 macOS 虚拟机实机验证（core 0.2.0，2026-12-22）
 

@@ -1,6 +1,6 @@
 {
   "name": "workbench",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Workbench — 本地优先、插件化的跨平台桌面工作平台底座",
   "workspaces": [

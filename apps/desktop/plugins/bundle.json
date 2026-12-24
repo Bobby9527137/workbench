@@ -1,7 +1,7 @@
 {
   "id": "workbench.plugins.official",
   "name": "固收数据 · 官方插件包",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "compatibleCore": ">=0.2.0 <0.3.0",
   "plugins": [
     {
@@ -14,6 +14,12 @@
       "id": "workbench.qeubee",
       "name": "QB 数据",
       "version": "0.1.0",
+      "kernel": ">=0.2.0 <0.3.0"
+    },
+    {
+      "id": "workbench.chinabond-shch",
+      "name": "中债登 · 上清所数据",
+      "version": "0.2.0",
       "kernel": ">=0.2.0 <0.3.0"
     },
     {

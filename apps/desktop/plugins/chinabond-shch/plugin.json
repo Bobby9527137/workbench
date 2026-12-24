@@ -1,0 +1,45 @@
+{
+  "id": "workbench.chinabond-shch",
+  "name": "中债登 · 上清所数据",
+  "version": "0.2.0",
+  "author": "Chief of Staff",
+  "description": "免登录获取中央结算公司（中国债券信息网）与上海清算所的公开数据：统计月报、债券托管与持有者结构、专项统计、结算日报、成交久期估算（指数代理）、每日业务统计、业务分析、评级与信息披露附件。",
+  "icon": "database",
+  "kernel": ">=0.2.0 <0.3.0",
+  "entry": "index.tsx",
+  "permissions": [
+    {
+      "id": "network",
+      "title": "访问官方公开数据",
+      "description": "通过内核白名单访问中国债券信息网与上海清算所的公开数据接口；无需账号或密钥。",
+      "required": true
+    },
+    {
+      "id": "export",
+      "title": "保存官方报表文件",
+      "description": "将官方 XLSX / XLS / PDF / DOC 等附件保存到本机导出目录。",
+      "required": true
+    }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "console",
+        "title": "中债登 · 上清所数据",
+        "description": "中债登与上海清算所公开数据工作台：月报、托管、结算、成交久期估算（指数代理）、评级与披露",
+        "icon": "database",
+        "area": "main",
+        "order": 30
+      }
+    ],
+    "commands": [
+      {
+        "id": "open",
+        "title": "打开中债登 · 上清所数据",
+        "description": "打开公开数据工作台",
+        "icon": "database",
+        "keywords": ["中债", "中债登", "chinabond", "上清所", "上海清算所", "shch", "托管", "月报", "久期", "平均久期", "成交久期", "duration", "指数久期"]
+      }
+    ]
+  }
+}

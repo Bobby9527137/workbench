@@ -3,8 +3,8 @@
 本地优先、插件化、跨 macOS / Windows 的桌面工作平台**底座**。底座本身不内置业务工具，只提供壳层、统一设计系统、插件运行时、本地数据总线、输入层、模板导出、任务与日志；业务工具以独立版本的插件包随「本体 + 插件包」发行版提供。
 
 - **公开仓库**：[GitHub · Bobby9527137/workbench](https://github.com/Bobby9527137/workbench) · [GitCode · Keen-neeK/workbench](https://gitcode.com/Keen-neeK/workbench)
-- **当前开发线**：本体 **v0.2.1** · 官方插件包 **v0.2.0**（适用本体 `>=0.2.0 <0.3.0`）
-- **最新发布 v0.2.1**：[GitHub Releases · v0.2.1](https://github.com/Bobby9527137/workbench/releases/tag/v0.2.1) · [GitCode Releases · v0.2.1](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.2.1)
+- **当前开发线**：本体 **v0.2.2** · 官方插件包 **v0.3.0**（适用本体 `>=0.2.0 <0.3.0`）
+- **最新发布 v0.2.2**：[GitHub Releases · v0.2.2](https://github.com/Bobby9527137/workbench/releases/tag/v0.2.2) · [GitCode Releases · v0.2.2](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.2.2)
 - **历史发布 v0.1.0**：[GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) · [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)（旧版单包，不含第一方业务插件）
 - **双源同步**：GitHub `Bobby9527137/workbench` 与 GitCode `Keen-neeK/workbench` 均已公开；源码、标签与 Release 附件通过 GitHub Actions 自动镜像，两个平台保持同步。
 - 默认外观：**浅色冷灰** + 浅灰底应用图标；长期数据为本地 JSON 文件，SQLite 仅保存运行时状态。
@@ -31,6 +31,7 @@
 - **示例插件 `workbench.lab`（底座实验室）**：不是业务工具，用来真实跑通权限、数据集合、事件、可重试任务、导出与智能复制链路。
 - **第一方业务插件 `workbench.tonghuashun`（同花顺数据）**：侧栏只占一个「同花顺数据」入口；打开后在插件内选择取数通道——「API Key」走 Fuyao REST，「Token」走 iFinD 超级命令 HTTP API；凭据分别保管，有哪个凭据就用哪个通道。需在插件中心显式授权后启用。
 - **第一方业务插件 `workbench.qeubee`（QB 数据）**：接入森浦 qeubee（QB）官方 MCP 数据通道。侧栏只占一个「QB 数据」入口；保存 Access Key（可选 OAuth Token）后读取账号已授权 API 清单，按 `getApiDetail` 动态生成参数表单，用 `queryData` 查询并呈现表格与原始 JSON。仅显示当前账号有权限的 API，按需启用，权限与凭据由内核托管。
+- **官方公开数据插件 `workbench.chinabond-shch`（中债登 · 上清所数据）**：侧栏一个入口，免登录读取中央结算公司（中国债券信息网）与上海清算所公开数据。中债登覆盖统计月报（8 张报表，含债券托管、持有者结构、交易结算）、专项统计、结算日报正文、**成交平均久期估算**（公开数据代理口径：中债指数公开每日久期 × 结算日报分券种现券结算面额加权，标注“估算/代理”，支持平均市值法 / 平均现金流法切换、最近 5 个交易日、逐日变化与 CSV 明细导出；非逐笔成交久期，未映射类别标“未覆盖”）、研究分析；上清所覆盖每日业务统计、统计月报（XLSX 汇总 + 表一至表五 PDF）、业务分析、信用评级与信息披露检索。XLSX 在前端原生解压解析为多工作表表格，官方原始文件可一键保存到本机导出目录；内核仅放行固定官方域名与白名单动作（中债指数通道仅放行 7 个白名单 indexid，端点与查询参数由内核固定）。
 - **本地数据**：长期数据（数据记录、输入收件箱、导出）落盘为可读 JSON / 文本文件；SQLite 仅保存设置、插件状态、任务与日志等运行时状态。无账号、无云同步、无远端存储、无系统级全局快捷键。
 - **开发脚手架**：`npm run plugin:new -- <slug>` 生成符合契约的新插件包；`npm run check:boundaries` 阻止插件绕开设计系统。
 - **发布流水线**：`.github/workflows/release.yml` 构建 Windows NSIS 安装包与 macOS ad-hoc 签名 DMG / ZIP，发布 GitHub Release，并可按配置镜像到 GitCode Release。
@@ -41,10 +42,10 @@
 
 | 下载方式 | 内容 | 本体版本 | 插件包版本 | 适用本体 | 文件名标识 |
 | --- | --- | --- | --- | --- | --- |
-| **仅下载本体** | 壳层、统一设计系统、内核与本地能力；不含内置插件 | `0.2.1` | — | — | `_core-only_` |
-| **本体 + 插件包** | 本体 + 官方插件包（同花顺数据、QB 数据、底座实验室） | `0.2.1` | `0.2.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.2.0_` |
+| **仅下载本体** | 壳层、统一设计系统、内核与本地能力；不含内置插件 | `0.2.2` | — | — | `_core-only_` |
+| **本体 + 插件包** | 本体 + 官方插件包（同花顺数据、QB 数据、中债登 · 上清所数据、底座实验室） | `0.2.2` | `0.3.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.3.0_` |
 
-- 产物示例：`Workbench_0.2.1_core-only_windows-x64-setup.exe`、`Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe`；macOS 对应 `macos-aarch64` / `macos-x64` 的 `.dmg` 与 `.app.zip`。
+- 产物示例：`Workbench_0.2.2_core-only_windows-x64-setup.exe`、`Workbench_0.2.2_with-plugins_0.3.0_windows-x64-setup.exe`；macOS 对应 `macos-aarch64` / `macos-x64` 的 `.dmg` 与 `.app.zip`。
 - 插件包元数据位于 `apps/desktop/plugins/bundle.json`；每个插件清单另外声明 `version` 与 `kernel` 兼容范围。`npm run check:versions` 校验本体、内核契约与插件包版本的一致性。
 - 每个 Release 附带 `downloads.json`（两种下载方式、版本、适用本体、逐文件 SHA-256）与 `SHA256SUMS.txt`。安装新版本时，更新检查按当前安装的是「仅本体」还是「本体 + 插件包」匹配对应安装包。
 - v0.1.0 及更早版本为单包发行，不含第一方业务插件；新下载以最新 Release 的 `downloads.json` 为准。
@@ -182,6 +183,7 @@ WorkStation/
 │  ├─ plugins/lab/                 # 示例插件 workbench.lab（plugin.json + index.tsx）
 │  ├─ plugins/tonghuashun/         # 第一方插件 workbench.tonghuashun（一个「同花顺数据」入口，内选 API Key / Token 通道）
 │  ├─ plugins/qeubee/              # 第一方插件 workbench.qeubee（「QB 数据」入口，qeubee MCP 动态取数）
+│  ├─ plugins/chinabond-shch/      # 官方公开数据插件 workbench.chinabond-shch（中债登 · 上清所，免登录）
 │  ├─ plugins/bundle.json          # 官方插件包版本与适用本体范围（独立于本体版本）
 │  ├─ src/
 │  │  ├─ components/               # TitleBar、Sidebar、CommandPalette、BootScreen、ErrorBoundary
@@ -237,7 +239,7 @@ WorkStation/
 
 ## 当前阶段与后续方向
 
-当前版本 `0.2.1` 的目标是**把底座立住并跑通第一方固收插件、qeubee MCP 取数与双版本发行**：契约、隔离、设计一致性、数据与任务闭环、可验证的示例插件、独立版本插件包与可重复的双发行版构建发布流程。后续在底座稳定后，按需求逐个接入工具插件，再考虑：
+当前版本 `0.2.2` 的目标是**把底座立住并跑通第一方固收插件、qeubee MCP 取数与双版本发行**：契约、隔离、设计一致性、数据与任务闭环、可验证的示例插件、独立版本插件包与可重复的双发行版构建发布流程。后续在底座稳定后，按需求逐个接入工具插件，再考虑：
 
 - 插件外部包安装 / 升级 / 卸载与进程隔离（Python sidecar 作为可选计算层）；
 - 更新下载与安装（Tauri Updater 签名清单）以及 Developer ID / Authenticode 商业签名；

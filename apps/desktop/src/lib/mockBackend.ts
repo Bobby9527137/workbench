@@ -285,6 +285,16 @@ function mockSecretStatuses(secrets: Record<string, Record<string, string>>): Ne
       configured: Boolean(qeubee.accessKey || qeubee.accessToken),
       fields: { accessKey: Boolean(qeubee.accessKey), accessToken: Boolean(qeubee.accessToken) },
     },
+    {
+      provider: 'chinabond',
+      configured: true,
+      fields: {},
+    },
+    {
+      provider: 'shch',
+      configured: true,
+      fields: {},
+    },
   ];
 }
 
@@ -868,7 +878,7 @@ export function createMockBackend(): Backend {
       ]).size;
       return {
         appName: 'Workbench',
-        appVersion: '0.2.1',
+        appVersion: '0.2.2',
         kernelVersion: '0.2.0',
         schemaVersion: 2,
         platform: 'browser',
@@ -970,6 +980,8 @@ export function createMockBackend(): Backend {
         fuyao: ['apiKey'],
         ifind: ['refreshToken', 'accessToken'],
         qeubee: ['accessKey', 'accessToken'],
+        chinabond: [],
+        shch: [],
       };
       if (!fields[provider]?.includes(field)) fail('validation_error', '不支持的凭据字段');
       const clean = value.trim();
@@ -994,6 +1006,9 @@ export function createMockBackend(): Backend {
       return mockSecretStatuses(db.networkSecrets);
     },
     async networkRequest(request) {
+      if (request.provider === 'chinabond' || request.provider === 'shch') {
+        fail('network_unavailable', '浏览器预览模式不连接官方站，请使用桌面版获取实时公开数据');
+      }
       const status = mockSecretStatuses(db.networkSecrets).find((item) => item.provider === request.provider);
       if (!status?.configured) {
         const missing =
@@ -1616,7 +1631,7 @@ export function createMockBackend(): Backend {
     async updateCheck(currentVersion): Promise<UpdateCheckResult> {
       return {
         status: 'unconfigured',
-        currentVersion: currentVersion ?? '0.2.1',
+        currentVersion: currentVersion ?? '0.2.2',
         latestVersion: null,
         url: null,
         source: null,

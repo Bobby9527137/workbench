@@ -234,6 +234,8 @@ interface PluginContext {
 - Fuyao 凭据使用 `X-api-key`；iFinD 支持 `refresh_token`（内核换取/刷新 `access_token`，只缓存在内存）或短期 `access_token`，请求头使用 `access_token`。两者都由内核注入，不回传前端、不写日志。
 - 凭据默认目录 `~/.workbench/secrets/`：`fuyao.key`（兼容旧名 `tonghuashun.key`）、`ifind.refresh_token`、`ifind.access_token`、`qeubee.access_key`、`qeubee.access_token`。
 - qeubee MCP 只允许固定端点 `https://data-api.qeubee.cn/sumscope/common/mcp/stream`：Access Key 注入 `X-Access-Key`，可选 OAuth Token 注入 `Authorization: Bearer`；内核维护 `Mcp-Session-Id` 与协议版本，处理 JSON / SSE 响应，会话失效时重建并重试一次。
+- `chinabond`（中央结算公司 / 中国债券信息网）与 `shch`（上海清算所）为免密钥官方公开数据通道：`network.request({ provider: 'chinabond' | 'shch', endpoint, payload })`，由 Rust 内核按固定官方域名、固定动作白名单与参数校验访问；不接受任意 URL。`chinabond` 动作为 `monthly_range / monthly_list / monthly_file / research_index / research_detail / settlement_index / settlement_detail / index_duration / attachment`；`shch` 动作为 `daily_max / daily_report / monthly_list / attachment / analysis_index / analysis_detail / disclosure_search / disclosure_detail`。附件以 `{ filename, bytes, contentType, base64 }` 返回，可由插件通过 `ctx.export.save({ encoding: 'base64' })` 落盘（导出格式新增 `pdf / xls / doc / docx / zip`）。`workbench.chinabond-shch` 是该通道的完整参考实现。
+- `chinabond` 的 `index_duration` 动作用于“成交平均久期估算”：内核以固定端点 `https://yield.chinabond.com.cn/cbweb-mn/indices/singleIndexQueryResult`、固定查询串（`qxlxt=00`、`zslxt=PJSZFJQ,PJXJLFJQ,ZSZSZ`、`lx=1`、`locale=zh_CN`）与空请求体 POST 访问中债指数公开接口；`payload` 只接受 `{ indexId }`，且必须是内核白名单中的 7 个指数之一（国债、地方政府债、国开行 / 农发行 / 进出口行、商业银行、企业债），其余 `indexid`、任意 URL 或额外参数一律拒绝；返回 `{ indexId, indexName, data }`，`data` 为官方 JSON 原样（`PJSZFJQ_00` 平均市值法久期、`PJXJLFJQ_00` 平均现金流法久期、`ZSZSZ_00` 指数上日总市值（亿元），键为 UTC 毫秒时间戳；该字段取上一交易日的市值，用于政策性银行债三家指数久期的市值加权）。该动作免登录、不绕过任何付费或权限。
 - 每个插件面板都应注册随机实例：在 `useEffect` 中调用 `ctx.examples.register('<panelId>', [...])`；实例的 `apply` 负责填入参数并实际执行一次。宿主在 `PageHeader` 操作区统一注入按钮，连续点击会尽量避开上一条，并通过 toast 说明本次实例。未用 `PageHeader` 的旧插件不会自动获得该按钮。
 
 ### 数据隔离
@@ -299,6 +301,6 @@ await ctx.export.copy('| 名称 | 数量 |\n| --- | --- |\n| A | 2 |', { mode: '
 
 ## 9. 兼容性与演进
 
-- 当前本体 / 运行时版本 `0.2.1`（内核契约 `0.2.0`）；插件通过 `kernel` 范围声明兼容性。内核升级时先扩展运行时以同时支持新旧契约，再收紧范围。插件包版本另见 `apps/desktop/plugins/bundle.json`，与本体版本独立。
+- 当前本体 / 运行时版本 `0.2.2`（内核契约 `0.2.0`）；插件通过 `kernel` 范围声明兼容性。内核升级时先扩展运行时以同时支持新旧契约，再收紧范围。插件包版本另见 `apps/desktop/plugins/bundle.json`，与本体版本独立。
 - 新增贡献点、权限或上下文方法属于契约变更：需要同步更新 `packages/sdk/src/contracts.ts`、`runtime.ts`、`apps/desktop/src/core/pluginRuntime.ts`、本文件与模板。
 - 外部插件包（独立分发、运行时安装）尚未实现；接口设计已把清单、模块与上下文解耦，后续可在保持清单形状不变的前提下替换模块加载与隔离方式。

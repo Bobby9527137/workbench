@@ -683,7 +683,14 @@ class PluginRuntime {
         request: async (request: NetworkRequest) => {
           assertActive();
           requirePermission('network');
-          if (!request || (request.provider !== 'fuyao' && request.provider !== 'ifind' && request.provider !== 'qeubee')) {
+          if (
+            !request ||
+            (request.provider !== 'fuyao' &&
+              request.provider !== 'ifind' &&
+              request.provider !== 'qeubee' &&
+              request.provider !== 'chinabond' &&
+              request.provider !== 'shch')
+          ) {
             throw new BridgeError('validation_error', '未知的数据提供方');
           }
           if (request.provider === 'fuyao' && (!request.path || typeof request.path !== 'string')) {
@@ -694,6 +701,9 @@ class PluginRuntime {
           }
           if (request.provider === 'qeubee' && (!request.endpoint || typeof request.endpoint !== 'string')) {
             throw new BridgeError('validation_error', 'QB MCP 请求必须提供动作 endpoint');
+          }
+          if ((request.provider === 'chinabond' || request.provider === 'shch') && (!request.endpoint || typeof request.endpoint !== 'string')) {
+            throw new BridgeError('validation_error', '官方数据请求必须提供动作 endpoint');
           }
           return backend().networkRequest(request);
         },

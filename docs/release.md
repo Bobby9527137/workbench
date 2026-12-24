@@ -6,14 +6,14 @@
 
 | 下载方式 | 内容 | 本体版本 | 插件包版本 | 适用本体 | 产物命名标识 |
 | --- | --- | --- | --- | --- | --- |
-| 仅下载本体 `core-only` | 壳层、设计系统、内核；不含内置插件 | `0.2.1` | — | — | `_core-only_` |
-| 本体 + 插件包 `with-plugins` | 本体 + 官方插件包（同花顺数据、QB 数据、底座实验室） | `0.2.1` | `0.2.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.2.0_` |
+| 仅下载本体 `core-only` | 壳层、设计系统、内核；不含内置插件 | `0.2.2` | — | — | `_core-only_` |
+| 本体 + 插件包 `with-plugins` | 本体 + 官方插件包（同花顺数据、QB 数据、中债登 · 上清所数据、底座实验室） | `0.2.2` | `0.3.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.3.0_` |
 
 | 平台 / 架构 | `core-only` 产物 | `with-plugins` 产物 |
 | --- | --- | --- |
-| Windows x64 | `Workbench_0.2.1_core-only_windows-x64-setup.exe` | `Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe` |
-| macOS Apple Silicon（aarch64） | `Workbench_0.2.1_core-only_macos-aarch64.dmg` / `.app.zip` | `Workbench_0.2.1_with-plugins_0.2.0_macos-aarch64.dmg` / `.app.zip` |
-| macOS Intel（x64） | `Workbench_0.2.1_core-only_macos-x64.dmg` / `.app.zip` | `Workbench_0.2.1_with-plugins_0.2.0_macos-x64.dmg` / `.app.zip` |
+| Windows x64 | `Workbench_0.2.2_core-only_windows-x64-setup.exe` | `Workbench_0.2.2_with-plugins_0.3.0_windows-x64-setup.exe` |
+| macOS Apple Silicon（aarch64） | `Workbench_0.2.2_core-only_macos-aarch64.dmg` / `.app.zip` | `Workbench_0.2.2_with-plugins_0.3.0_macos-aarch64.dmg` / `.app.zip` |
+| macOS Intel（x64） | `Workbench_0.2.2_core-only_macos-x64.dmg` / `.app.zip` | `Workbench_0.2.2_with-plugins_0.3.0_macos-x64.dmg` / `.app.zip` |
 | 清单与校验 | `downloads.json`、`SHA256SUMS.txt` | 同左 |
 
 - **版本来源**：本体版本来自 `package.json`（同步到 `apps/desktop/package.json`、`packages/sdk`、`packages/ui`、`src-tauri/Cargo.toml`、`tauri.conf.json`）；内核契约版本来自 SDK `KERNEL_VERSION` 与 Rust `KERNEL_VERSION`。
@@ -38,7 +38,7 @@
    ```
 
 4. 如更新了截图或文档，同步 `docs/screenshots/`。
-5. 提交代码并打标签：`git tag v0.2.1 && git push origin v0.2.1`（只有维护者执行）。标签版本应对应本体版本；插件包版本由 `bundle.json` 写入产物文件名与 `downloads.json`。
+5. 提交代码并打标签：`git tag v0.2.2 && git push origin v0.2.2`（只有维护者执行）。标签版本应对应本体版本；插件包版本由 `bundle.json` 写入产物文件名与 `downloads.json`。
 
 ## 3. CI
 
@@ -127,7 +127,7 @@ npm run desktop:build:full   # 本体 + 插件包 NSIS；desktop:build 是它的
 ```
 
 - 两个命令在构建时会分别设置 `VITE_WORKBENCH_EDITION`（前端剔除 / 编入插件包）与 `WORKBENCH_EDITION`（Rust 更新检查匹配发行版），并将安装包按规范文件名复制到 `release/`。
-- 当前示例：`release/Workbench_0.2.1_core-only_windows-x64-setup.exe` 与 `release/Workbench_0.2.1_with-plugins_0.2.0_windows-x64-setup.exe`。本地脚本只生成 Windows NSIS；macOS 的 DMG / ZIP 由 Release 工作流生成。
+- 当前示例：`release/Workbench_0.2.2_core-only_windows-x64-setup.exe` 与 `release/Workbench_0.2.2_with-plugins_0.3.0_windows-x64-setup.exe`。本地脚本只生成 Windows NSIS；macOS 的 DMG / ZIP 由 Release 工作流生成。
 - 若使用自定义 `CARGO_TARGET_DIR`，原始 Tauri 输出位于 `<CARGO_TARGET_DIR>\release\bundle\nsis\`，规范命名副本始终在仓库根 `release/`。
 - 依赖：VS Build Tools（MSVC C++）、Rust stable、WebView2 Runtime、Node.js ≥ 22；Tauri CLI 会自动下载 NSIS 与插件工具。
 

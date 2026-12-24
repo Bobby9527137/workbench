@@ -18,11 +18,16 @@ const EXTENSION_BY_FORMAT: Record<ExportFormat, string> = {
   tsv: '.tsv',
   json: '.json',
   xlsx: '.xlsx',
+  xls: '.xls',
+  pdf: '.pdf',
+  doc: '.doc',
+  docx: '.docx',
+  zip: '.zip',
   txt: '.txt',
   html: '.html',
 };
 
-export const SUPPORTED_EXPORT_FORMATS: ExportFormat[] = ['md', 'csv', 'tsv', 'json', 'xlsx', 'txt', 'html'];
+export const SUPPORTED_EXPORT_FORMATS: ExportFormat[] = ['md', 'csv', 'tsv', 'json', 'xlsx', 'xls', 'pdf', 'doc', 'docx', 'zip', 'txt', 'html'];
 
 function cellToString(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -163,6 +168,11 @@ export function renderExport(content: string, format: ExportFormat): string {
     case 'txt':
     case 'html':
     case 'xlsx':
+    case 'xls':
+    case 'pdf':
+    case 'doc':
+    case 'docx':
+    case 'zip':
       return content;
   }
 }

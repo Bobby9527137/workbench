@@ -104,7 +104,7 @@ export interface PluginNavigationService {
 
 /* ────────────────────────────── 受控外网与示例 ────────────────────────────── */
 
-export type NetworkProvider = 'fuyao' | 'ifind' | 'qeubee';
+export type NetworkProvider = 'fuyao' | 'ifind' | 'qeubee' | 'chinabond' | 'shch';
 
 export interface NetworkSecretStatus {
   provider: NetworkProvider;
@@ -120,7 +120,8 @@ export interface NetworkRequest {
   path?: string;
   /**
    * iFinD HTTP API 的函数名，例如 cmd_history_quotation；
-   * 或 qeubee MCP 的连接动作：connect / list_tools / call_tool。
+   * 或 qeubee MCP 的连接动作：connect / list_tools / call_tool；
+   * 或 chinabond / shch 白名单动作名（见 docs/plugin-contract.md）。
    */
   endpoint?: string;
   /** iFinD JSON 请求体；Fuyao 请求不需要。 */

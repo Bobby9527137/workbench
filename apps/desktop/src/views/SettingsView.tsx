@@ -107,12 +107,12 @@ export function SettingsView() {
   const handleCheckUpdate = async () => {
     setChecking(true);
     try {
-      const result = await backend.updateCheck(bootstrap?.appVersion ?? '0.2.1');
+      const result = await backend.updateCheck(bootstrap?.appVersion ?? '0.2.2');
       setUpdateResult(result);
     } catch (error) {
       setUpdateResult({
         status: 'error',
-        currentVersion: bootstrap?.appVersion ?? '0.2.1',
+        currentVersion: bootstrap?.appVersion ?? '0.2.2',
         latestVersion: null,
         url: null,
         source: null,
@@ -257,7 +257,7 @@ export function SettingsView() {
                 <img src={iconUrl} alt="" />
               </span>
               <div>
-                <strong>Workbench v{bootstrap?.appVersion ?? '0.2.1'}</strong>
+                <strong>Workbench v{bootstrap?.appVersion ?? '0.2.2'}</strong>
                 <em>
                   stable 通道 · 内核契约 {bootstrap?.kernelVersion ?? '0.2.0'}
                 </em>
@@ -368,7 +368,7 @@ export function SettingsView() {
               <div className="settings-about__title-row">
                 <h2>Workbench</h2>
                 <Badge tone="accent" mono>
-                  v{bootstrap?.appVersion ?? '0.2.1'}
+                  v{bootstrap?.appVersion ?? '0.2.2'}
                 </Badge>
               </div>
               <p>本地优先的跨平台桌面工作平台底座，不内置具体业务工具。</p>
