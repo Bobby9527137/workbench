@@ -54,8 +54,9 @@ E2E 在本地默认使用已安装的 Chrome（`channel: chrome`）；CI 通过 
 `.github/workflows/release.yml` 由 `v*` 标签触发：
 
 1. **build-windows**（矩阵 `edition: core / full`）：运行类型检查、版本校验、SDK 测试与 Rust 测试 → 写入更新源 → 以 `VITE_WORKBENCH_EDITION` / `WORKBENCH_EDITION` 构建 NSIS → 按规范重命名安装包（`core-only` 或 `with-plugins_<插件包版本>`）并生成分卷校验文件。
-2. **build-macos**（矩阵 `macos-15` / `macos-15-intel` × `core / full`）：
-   - `npm run tauri -- build --bundles app`；
+2. **build-macos**（矩阵 `core / full` × `macos-x64` / `macos-aarch64`，均在 `macos-15-intel` runner 上运行）：
+   - 安装对应 Rust target 后执行 `npm run tauri -- build --target <target> --bundles app`；x64 为原生编译，aarch64 为交叉编译（GitHub 托管 Apple Silicon runner 容量受限，避免发布任务长时间排队）；
+   - 用 `lipo -archs` 校验 `Workbench.app` 二进制架构与目标一致；
    - `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict`；
    - 用 `ditto` 打 `.app.zip`；用 `hdiutil` 生成含 `Applications` 快捷方式的 DMG；
    - 按规范命名并生成分卷校验文件。

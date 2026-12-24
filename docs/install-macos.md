@@ -11,7 +11,7 @@
 
 - 发布后以对应 Release 的 `downloads.json` 为准，其中列出两种下载方式的本体版本、插件包版本、适用本体与逐文件 SHA-256；校验文件为 `SHA256SUMS.txt`。
 - 历史 v0.1.0 单包（不含第一方业务插件）仍保留在 [GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) 与 [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)，旧文件名为 `Workbench_0.1.0_macos-*.dmg` / `.app.zip`。
-- 双发行版由 `.github/workflows/release.yml` 在 `macos-15`（arm64）与 `macos-15-intel`（x64）runner 上分别对 `core` / `full` 构建，并完成 ad-hoc 签名、`codesign --verify --deep --strict` 与 DMG / ZIP 打包；当前 Windows 宿主可直接在桌面 macOS Sonoma 虚拟机中完成 Intel x64 的本地构建与实机验证（见下文）。下载后请按本文走查首次启动。
+- 双发行版由 `.github/workflows/release.yml` 在 `macos-15-intel` runner 上对 `core` / `full` 构建：x64 原生编译，aarch64 交叉编译，并在签名前用 `lipo -archs` 校验产物架构；随后完成 ad-hoc 签名、`codesign --verify --deep --strict` 与 DMG / ZIP 打包。这样可避开 GitHub 托管 Apple Silicon runner 的容量排队问题。当前 Windows 宿主可直接在桌面 macOS Sonoma 虚拟机中完成 Intel x64 的本地构建与实机验证（见下文）。下载后请按本文走查首次启动。
 
 ## 为什么需要首次启动引导
 
@@ -77,7 +77,7 @@ xattr -dr com.apple.quarantine /Applications/Workbench.app
   - `Workbench_0.2.2_with-plugins_0.3.0_macos-x64.app.zip`：8,004,975 bytes，SHA-256 `7dfc9d1b7d1d576840430140fcd4b79c074e4f14f69cd114112e26f923f84309`
   - `Workbench_0.2.2_with-plugins_0.3.0_macos-x64.dmg`：8,427,331 bytes，SHA-256 `f0e6ad6f13100186a206bb6ff8bf3d339b5cd584d75c47c6acfdd76cd5ab5450`
 - **真实 App 验收**（隔离数据目录，未覆盖旧 v0.2.0 应用）：本体概览、输入收件箱、本地数据、任务队列、操作日志、设置全部可达，命令面板能打开中债登插件；插件中心显示 v0.3.0 插件包与 4 个插件，中债登·上清所插件 v0.2.0 完成 network + export 授权。中债登 5 个栏目（统计月报、专项统计、结算日报、研究分析、成交久期估算）与上清所 4 个栏目均加载真实公开数据；成交久期估算显示 2026-12-23 加权值 6.7492 年、覆盖率 99.59%，现金流法 6.9358 年、最近 5 个交易日、逐日切换与 CSV 导出（含“上日总市值（ZSZSZ）”）实测正常；上清所业务分析与评级披露 PDF 下载成功。底座实验室事件/本地数据链路通过；同花顺与 QB 在无密钥时正常显示未配置提示，未写入任何密钥。
-- **边界**：本次仅在本机验证 Intel x64；Apple Silicon（aarch64）由 Release 工作流的 `macos-15` runner 构建与签名，未在本 x64 虚拟机运行。未运行仓库级 Playwright `test:e2e`（VM 未安装 Chromium）；真实 App 走查由 QMP 点击与截图完成。未做 Developer ID 签名与公证。
+- **边界**：本次仅在本机验证 Intel x64；Apple Silicon（aarch64）由 Release 工作流在 `macos-15-intel` runner 上交叉编译、校验架构并签名，未在本 x64 虚拟机运行。未运行仓库级 Playwright `test:e2e`（VM 未安装 Chromium）；真实 App 走查由 QMP 点击与截图完成。未做 Developer ID 签名与公证。
 
 ## 历史本地 macOS 虚拟机实机验证（core 0.2.0，2026-12-22）
 

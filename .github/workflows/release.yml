@@ -69,23 +69,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # GitHub-hosted Apple Silicon runners are capacity-constrained. Build both
+        # architectures on the available Intel runner and cross-compile aarch64.
         include:
-          - runner: macos-15
+          - runner: macos-15-intel
             asset_arch: macos-aarch64
             arch: aarch64
             edition: core
-          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15-intel
             asset_arch: macos-aarch64
             arch: aarch64
             edition: full
+            target: aarch64-apple-darwin
           - runner: macos-15-intel
             asset_arch: macos-x64
             arch: x64
             edition: core
+            target: x86_64-apple-darwin
           - runner: macos-15-intel
             asset_arch: macos-x64
             arch: x64
             edition: full
+            target: x86_64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -94,6 +100,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+      - name: Add macOS Rust target
+        run: rustup target add "${{ matrix.target }}"
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:versions
@@ -106,16 +114,26 @@ jobs:
         env:
           VITE_WORKBENCH_EDITION: ${{ matrix.edition }}
           WORKBENCH_EDITION: ${{ matrix.edition }}
-        run: npm run tauri -- build --bundles app
+          TARGET: ${{ matrix.target }}
+        run: npm run tauri -- build --target "$TARGET" --bundles app
       - name: Ad-hoc sign and package DMG + ZIP
         env:
           ASSET_ARCH: ${{ matrix.asset_arch }}
           ARCH: ${{ matrix.arch }}
           EDITION: ${{ matrix.edition }}
+          TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          APP="apps/desktop/src-tauri/target/release/bundle/macos/Workbench.app"
+          APP="apps/desktop/src-tauri/target/${TARGET}/release/bundle/macos/Workbench.app"
           test -d "$APP"
+          BIN="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          ARCHS=$(lipo -archs "$BIN")
+          echo "Built architectures ($TARGET): $ARCHS"
+          case "$ARCH" in
+            aarch64) echo "$ARCHS" | grep -qw arm64 ;;
+            x64) echo "$ARCHS" | grep -qw x86_64 ;;
+            *) echo "Unknown target architecture: $ARCH"; exit 1 ;;
+          esac
           ZIP=$(node scripts/release/artifact-name.mjs --edition "$EDITION" --kind macos-zip --arch "$ARCH")
           DMG=$(node scripts/release/artifact-name.mjs --edition "$EDITION" --kind macos-dmg --arch "$ARCH")
           # 没有 Developer ID 证书时使用 ad-hoc 签名；首次启动引导见 docs/install-macos.md。
