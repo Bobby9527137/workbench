@@ -11,7 +11,7 @@ mod tests;
 use tauri::Manager;
 
 use crate::kernel::{
-    clipboard_watch, data, exports, inputs, logs, network, plugins, settings, system, tasks, update, window,
+    agent, clipboard_watch, data, exports, inputs, logs, network, plugins, settings, system, tasks, update, window,
 };
 use crate::state::AppState;
 
@@ -43,6 +43,10 @@ pub fn run() {
                 );
             }
             clipboard_watch::start(handle);
+            {
+                let state = app.state::<AppState>();
+                agent::start(state.app.clone(), state.paths.clone());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -89,6 +93,8 @@ pub fn run() {
             logs::log_clear,
             update::update_check,
             update::update_feeds_configured,
+            agent::agent_response,
+            agent::agent_connect_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Workbench");

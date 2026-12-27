@@ -3,8 +3,8 @@
 本地优先、插件化、跨 macOS / Windows 的桌面工作平台**底座**。底座本身不内置业务工具，只提供壳层、统一设计系统、插件运行时、本地数据总线、输入层、模板导出、任务与日志；业务工具以独立版本的插件包随「本体 + 插件包」发行版提供。
 
 - **公开仓库**：[GitHub · Bobby9527137/workbench](https://github.com/Bobby9527137/workbench) · [GitCode · Keen-neeK/workbench](https://gitcode.com/Keen-neeK/workbench)
-- **当前开发线**：本体 **v0.2.2** · 官方插件包 **v0.3.0**（适用本体 `>=0.2.0 <0.3.0`）
-- **最新发布 v0.2.2**：[GitHub Releases · v0.2.2](https://github.com/Bobby9527137/workbench/releases/tag/v0.2.2) · [GitCode Releases · v0.2.2](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.2.2)
+- **当前开发线**：本体 **v0.3.0** · 官方插件包 **v0.4.0**（适用本体 `>=0.2.0 <0.3.0`）
+- **最新发布 v0.3.0**：[GitHub Releases · v0.3.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.3.0)
 - **历史发布 v0.1.0**：[GitHub Releases · v0.1.0](https://github.com/Bobby9527137/workbench/releases/tag/v0.1.0) · [GitCode Releases · v0.1.0](https://gitcode.com/Keen-neeK/workbench/releases/tag/v0.1.0)（旧版单包，不含第一方业务插件）
 - **双源同步**：GitHub `Bobby9527137/workbench` 与 GitCode `Keen-neeK/workbench` 均已公开；源码、标签与 Release 附件通过 GitHub Actions 自动镜像，两个平台保持同步。
 - 默认外观：**浅色冷灰** + 浅灰底应用图标；长期数据为本地 JSON 文件，SQLite 仅保存运行时状态。
@@ -26,6 +26,7 @@
 - **桌面壳层**：Tauri 2 + React 19 + TypeScript + CSS，自定义标题栏、统一侧边栏、命令面板（`Ctrl/⌘ + K`）、设置、通知与弹窗。
 - **统一 UI 设计系统**：`@workbench/ui` 提供设计 token（颜色 / 字体 / 字号 / 间距 / 圆角 / 阴影 / 动效）与语义化组件；**默认浅色冷灰主题**（含浅灰底应用图标），另有深色主题、4 套强调色与舒适 / 紧凑密度。页面只保留标题、关键指标与主操作；侧栏分类标题与导航项同字号（14px，以字重区分）；字段与标题的次要说明统一收进可悬浮 / 点击的小问号 `HelpTip`。
 - **Harness 内核（Rust）**：窗口、设置、插件状态、JSON 文件数据总线、SQLite 运行时库、输入、导出、任务账本、日志、更新检查，按模块拆分，命令契约稳定。
+- **Agent Gateway（v0.3.0）**：Workbench 启动后在本机回环地址提供 `workbench.agent/v1` 契约、Agent Constitution、动作/流程目录与 OpenAPI；陌生 Agent 从 `<data_dir>/agent/connect.json` 发现入口和令牌，先读规则再调用。详见 [AGENT.md](AGENT.md) 与 [docs/agent-contract.md](docs/agent-contract.md)。
 - **插件运行时**：清单校验 → 内核版本兼容检查 → 权限确认 → 激活 / 停用 → 贡献面板与命令。实现与清单不一致会在激活前被拒；插件操作被权限与命名空间约束。统一「随机实例」入口让每个插件面板都能一键演示功能用法（`ctx.examples.register` + `PageHeader` 自动注入按钮）。
 - **按需启用、无插件常驻进程**：插件默认停用，启用状态按用户选择持久化；未启用不加载入口模块、不注册面板/事件/任务，停用还会取消该插件的任务并拒绝遗留上下文调用。插件不创建独立系统进程，Windows 与 macOS 共用同一运行时与清理路径。
 - **示例插件 `workbench.lab`（底座实验室）**：不是业务工具，用来真实跑通权限、数据集合、事件、可重试任务、导出与智能复制链路。
@@ -42,10 +43,10 @@
 
 | 下载方式 | 内容 | 本体版本 | 插件包版本 | 适用本体 | 文件名标识 |
 | --- | --- | --- | --- | --- | --- |
-| **仅下载本体** | 壳层、统一设计系统、内核与本地能力；不含内置插件 | `0.2.2` | — | — | `_core-only_` |
-| **本体 + 插件包** | 本体 + 官方插件包（同花顺数据、QB 数据、中债登 · 上清所数据、底座实验室） | `0.2.2` | `0.3.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.3.0_` |
+| **仅下载本体** | 壳层、统一设计系统、内核与本地能力；不含内置插件 | `0.3.0` | — | — | `_core-only_` |
+| **本体 + 插件包** | 本体 + 官方插件包（同花顺数据、QB 数据、中债登 · 上清所数据、底座实验室） | `0.3.0` | `0.4.0` | `>=0.2.0 <0.3.0` | `_with-plugins_0.4.0_` |
 
-- 产物示例：`Workbench_0.2.2_core-only_windows-x64-setup.exe`、`Workbench_0.2.2_with-plugins_0.3.0_windows-x64-setup.exe`；macOS 对应 `macos-aarch64` / `macos-x64` 的 `.dmg` 与 `.app.zip`。
+- 产物示例：`Workbench_0.3.0_core-only_windows-x64-setup.exe`、`Workbench_0.3.0_with-plugins_0.4.0_windows-x64-setup.exe`；macOS 对应 `macos-aarch64` / `macos-x64` 的 `.dmg` 与 `.app.zip`。
 - 插件包元数据位于 `apps/desktop/plugins/bundle.json`；每个插件清单另外声明 `version` 与 `kernel` 兼容范围。`npm run check:versions` 校验本体、内核契约与插件包版本的一致性。
 - 每个 Release 附带 `downloads.json`（两种下载方式、版本、适用本体、逐文件 SHA-256）与 `SHA256SUMS.txt`。安装新版本时，更新检查按当前安装的是「仅本体」还是「本体 + 插件包」匹配对应安装包。
 - v0.1.0 及更早版本为单包发行，不含第一方业务插件；新下载以最新 Release 的 `downloads.json` 为准。
@@ -56,6 +57,7 @@
 - 不包含账号、云同步、远程数据存储或遥测上传。
 - 不注册全局快捷键；仅使用应用内 `Ctrl/⌘ + K`。
 - 不提供插件在线市场或运行时下载安装；当前插件作为 `apps/desktop/plugins/<slug>/` 源码包随应用构建，启用/停用与权限配置即时生效。
+- v0.3.0 的 Agent Gateway 只开放已登记的只读动作与插件运行时控制；通用自定义连接、外部插件热安装/隔离与破坏性动作的确认凭证尚未实现，Agent 通过 `extension.request` 记录缺口。
 - 更新检查目前**只读检查并提示**，不自动下载安装；代码签名使用 ad-hoc / 未配置商业证书。
 
 ## 已实现能力

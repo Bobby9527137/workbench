@@ -1,3 +1,4 @@
+pub mod agent;
 pub mod clipboard_watch;
 pub mod data;
 pub mod exports;

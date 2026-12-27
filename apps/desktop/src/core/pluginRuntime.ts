@@ -354,6 +354,11 @@ class PluginRuntime {
     return (this.examples.get(pluginId)?.get(owner) ?? []).map((example) => example.title);
   }
 
+  /** 已激活插件向 Agent Gateway 暴露的命令目录。 */
+  listActiveCommands(): RuntimePluginCommand[] {
+    return [...this.active.values()].flatMap((entry) => entry.commands);
+  }
+
   private async deactivateAll(): Promise<void> {
     for (const pluginId of [...this.active.keys()]) {
       await this.deactivatePackage(pluginId);

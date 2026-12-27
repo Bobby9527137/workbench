@@ -1,7 +1,7 @@
 {
   "id": "workbench.plugins.official",
   "name": "固收数据 · 官方插件包",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "compatibleCore": ">=0.2.0 <0.3.0",
   "plugins": [
     {
